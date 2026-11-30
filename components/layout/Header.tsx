@@ -101,9 +101,6 @@ const Header = () => {
                 <Link href="/login" className="hover:text-accent-300 transition-colors text-xs touch-target min-h-[36px] px-1.5 sm:px-2 flex items-center">
                   Sign In
                 </Link>
-                <Link href="/register" className="hover:text-accent-300 transition-colors text-xs touch-target min-h-[36px] px-2 items-center hidden sm:flex">
-                  Register
-                </Link>
                 <Button 
                   href="/video-gallery" 
                   variant="accent" 

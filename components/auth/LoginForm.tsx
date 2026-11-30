@@ -214,18 +214,6 @@ const LoginForm = () => {
             </button>
           </form>
 
-          <div className="mt-5 sm:mt-8 text-center">
-            <p className="text-sm text-gray-600">
-              Don&apos;t have an account?{' '}
-              <Link
-                href="/register"
-                className="text-primary-600 hover:text-primary-700 font-semibold touch-target"
-              >
-                Create one here
-              </Link>
-            </p>
-          </div>
-
           {/* Compact help block for phones (full panel is desktop-only) */}
           <div className="mt-5 lg:hidden rounded-xl border border-primary-100 bg-primary-50/60 p-3.5 text-left">
             <p className="text-sm font-semibold text-primary-900 mb-1">Need help signing in?</p>
