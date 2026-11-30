@@ -1,19 +1,25 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
   CheckCircle2,
   Clock,
+  Filter,
   Loader2,
   MapPin,
+  Moon,
   RefreshCw,
   Settings2,
   Trash2,
+  Users,
+  UserCheck,
   UserX,
   Umbrella,
+  X,
   XCircle,
   BarChart3,
+  AlertTriangle,
 } from 'lucide-react'
 import {
   deleteAttendanceRecord,
@@ -28,6 +34,22 @@ type AdminTodayBoardProps = {
   embedded?: boolean
 }
 
+type BoardRow = Awaited<ReturnType<typeof getAttendanceBoard>>['rows'][number]
+
+/** `all` = no status filter; otherwise match `row.status`. */
+type StatusFilter = 'all' | 'Present' | 'Late' | 'Absent' | 'Off' | 'OnLeave' | 'PendingVerification'
+
+type SummaryCard = {
+  key: StatusFilter
+  label: string
+  value: number
+  hint: string
+  icon: typeof Users
+  tone: string
+  toneActive: string
+  ring: string
+}
+
 export default function AdminTodayBoard({ embedded = false }: AdminTodayBoardProps) {
   const [date, setDate] = useState(() => karachiToday())
   const [loading, setLoading] = useState(true)
@@ -37,6 +59,7 @@ export default function AdminTodayBoard({ embedded = false }: AdminTodayBoardPro
     null
   )
   const [note, setNote] = useState('')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
 
   const refresh = useCallback(async () => {
     setLoading(true)
@@ -53,6 +76,11 @@ export default function AdminTodayBoard({ embedded = false }: AdminTodayBoardPro
   useEffect(() => {
     refresh()
   }, [refresh])
+
+  // Changing date resets to the full roster so filters don't feel "stuck"
+  useEffect(() => {
+    setStatusFilter('all')
+  }, [date])
 
   const act = async (
     action: 'Approve' | 'MarkAbsent' | 'ApproveLeave' | 'Reject',
@@ -101,6 +129,103 @@ export default function AdminTodayBoard({ embedded = false }: AdminTodayBoardPro
   }
 
   const summary = board?.summary
+
+  const summaryCards = useMemo((): SummaryCard[] => {
+    if (!summary) return []
+    const absentOrOff: SummaryCard =
+      summary.isWorkingDay === false
+        ? {
+            key: 'Off',
+            label: 'Off',
+            value: summary.off ?? 0,
+            hint: 'Non-working day',
+            icon: Moon,
+            tone: 'bg-slate-50 text-slate-700 border-slate-200/80',
+            toneActive: 'bg-slate-200 text-slate-900 border-slate-400',
+            ring: 'ring-slate-400/50',
+          }
+        : {
+            key: 'Absent',
+            label: 'Absent',
+            value: summary.absent,
+            hint: 'No check-in yet',
+            icon: UserX,
+            tone: 'bg-rose-50 text-rose-800 border-rose-200/80',
+            toneActive: 'bg-rose-100 text-rose-950 border-rose-400',
+            ring: 'ring-rose-400/45',
+          }
+
+    return [
+      {
+        key: 'all',
+        label: 'Staff',
+        value: summary.total,
+        hint: 'Full roster',
+        icon: Users,
+        tone: 'bg-slate-50 text-slate-800 border-slate-200/80',
+        toneActive: 'bg-slate-200 text-slate-950 border-slate-400',
+        ring: 'ring-slate-400/50',
+      },
+      {
+        key: 'Present',
+        label: 'Present',
+        value: summary.present,
+        hint: 'On time',
+        icon: UserCheck,
+        tone: 'bg-emerald-50 text-emerald-800 border-emerald-200/80',
+        toneActive: 'bg-emerald-100 text-emerald-950 border-emerald-400',
+        ring: 'ring-emerald-400/45',
+      },
+      {
+        key: 'Late',
+        label: 'Late',
+        value: summary.late,
+        hint: 'After grace',
+        icon: Clock,
+        tone: 'bg-amber-50 text-amber-900 border-amber-200/80',
+        toneActive: 'bg-amber-100 text-amber-950 border-amber-400',
+        ring: 'ring-amber-400/45',
+      },
+      absentOrOff,
+      {
+        key: 'OnLeave',
+        label: 'Leave',
+        value: summary.onLeave,
+        hint: 'Approved leave',
+        icon: Umbrella,
+        tone: 'bg-sky-50 text-sky-800 border-sky-200/80',
+        toneActive: 'bg-sky-100 text-sky-950 border-sky-400',
+        ring: 'ring-sky-400/45',
+      },
+      {
+        key: 'PendingVerification',
+        label: 'Pending',
+        value: summary.pending,
+        hint: 'Needs review',
+        icon: AlertTriangle,
+        tone: 'bg-orange-50 text-orange-900 border-orange-200/80',
+        toneActive: 'bg-orange-100 text-orange-950 border-orange-400',
+        ring: 'ring-orange-400/45',
+      },
+    ]
+  }, [summary])
+
+  const filteredRows = useMemo(() => {
+    const rows = board?.rows ?? []
+    if (statusFilter === 'all') return rows
+    return rows.filter((row) => row.status === statusFilter)
+  }, [board?.rows, statusFilter])
+
+  const activeCard = summaryCards.find((c) => c.key === statusFilter) ?? summaryCards[0]
+
+  const selectFilter = (key: StatusFilter) => {
+    // Second click on the same status clears back to full roster
+    if (key !== 'all' && statusFilter === key) {
+      setStatusFilter('all')
+      return
+    }
+    setStatusFilter(key)
+  }
 
   return (
     <div className="space-y-5">
@@ -183,27 +308,107 @@ export default function AdminTodayBoard({ embedded = false }: AdminTodayBoardPro
               {summary.offReason ? ` — ${summary.offReason}` : ''}. Staff without a record show as Off.
             </div>
           )}
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-            {[
-              { label: 'Staff', value: summary.total, tone: 'bg-slate-100 text-slate-800' },
-              { label: 'Present', value: summary.present, tone: 'bg-emerald-100 text-emerald-800' },
-              { label: 'Late', value: summary.late, tone: 'bg-amber-100 text-amber-900' },
-              summary.isWorkingDay === false
-                ? { label: 'Off', value: summary.off ?? 0, tone: 'bg-slate-100 text-slate-600' }
-                : { label: 'Absent', value: summary.absent, tone: 'bg-rose-100 text-rose-800' },
-              { label: 'Leave', value: summary.onLeave, tone: 'bg-sky-100 text-sky-800' },
-              { label: 'Pending', value: summary.pending, tone: 'bg-orange-100 text-orange-900' },
-            ].map((card) => (
-              <div
-                key={card.label}
-                className={`rounded-2xl border border-black/5 px-4 py-3 ${card.tone}`}
-              >
-                <p className="text-xs font-semibold uppercase tracking-wide opacity-80">
-                  {card.label}
+
+          <div
+            className="grid grid-cols-2 gap-2.5 sm:gap-3 md:grid-cols-3 lg:grid-cols-6"
+            role="toolbar"
+            aria-label="Filter attendance board by status"
+          >
+            {summaryCards.map((card) => {
+              const selected = statusFilter === card.key
+              const Icon = card.icon
+              const needsAttention =
+                card.key === 'PendingVerification' && card.value > 0 && !selected
+              return (
+                <button
+                  key={card.key}
+                  type="button"
+                  onClick={() => selectFilter(card.key)}
+                  aria-pressed={selected}
+                  aria-label={`Filter by ${card.label}, ${card.value} staff`}
+                  title={
+                    selected && card.key !== 'all'
+                      ? `Showing ${card.label} — click again to show all`
+                      : `Show ${card.label.toLowerCase()} staff`
+                  }
+                  className={[
+                    'group relative overflow-hidden rounded-2xl border px-3.5 py-3 text-left transition-all duration-200',
+                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary-600 focus-visible:ring-offset-2',
+                    'hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:scale-[0.98]',
+                    selected
+                      ? `${card.toneActive} shadow-md ring-2 ${card.ring}`
+                      : `${card.tone} shadow-sm hover:border-black/10`,
+                  ].join(' ')}
+                >
+                  {needsAttention && (
+                    <span
+                      className="absolute right-2.5 top-2.5 h-2 w-2 rounded-full bg-orange-500 shadow-[0_0_0_3px_rgba(249,115,22,0.25)]"
+                      aria-hidden
+                    />
+                  )}
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="text-[11px] font-bold uppercase tracking-wider opacity-75">
+                      {card.label}
+                    </p>
+                    <span
+                      className={[
+                        'flex h-7 w-7 shrink-0 items-center justify-center rounded-xl transition-colors',
+                        selected ? 'bg-black/10' : 'bg-white/70 group-hover:bg-white',
+                      ].join(' ')}
+                    >
+                      <Icon className="h-3.5 w-3.5" aria-hidden />
+                    </span>
+                  </div>
+                  <p className="mt-1.5 text-2xl font-bold tabular-nums tracking-tight">
+                    {card.value}
+                  </p>
+                  <p className="mt-0.5 text-[11px] font-medium opacity-60">{card.hint}</p>
+                  {selected && (
+                    <span className="absolute inset-x-0 bottom-0 h-0.5 bg-current opacity-40" />
+                  )}
+                </button>
+              )
+            })}
+          </div>
+
+          <div
+            className={[
+              'flex flex-col gap-2 rounded-xl border px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between',
+              statusFilter === 'all'
+                ? 'border-slate-200/80 bg-slate-50/80 text-slate-600'
+                : 'border-primary-200/70 bg-gradient-to-r from-primary-50/90 to-white text-primary-950',
+            ].join(' ')}
+          >
+            <div className="flex items-center gap-2 text-sm">
+              <Filter className="h-4 w-4 shrink-0 opacity-70" aria-hidden />
+              {statusFilter === 'all' ? (
+                <p>
+                  Showing <span className="font-semibold text-slate-800">all staff</span>
+                  <span className="opacity-70"> · tap a status card to focus the list</span>
                 </p>
-                <p className="mt-1 text-2xl font-bold">{card.value}</p>
-              </div>
-            ))}
+              ) : (
+                <p>
+                  Showing{' '}
+                  <span className="font-semibold">
+                    {activeCard?.label ?? statusLabel(statusFilter)}
+                  </span>
+                  <span className="tabular-nums opacity-80">
+                    {' '}
+                    · {filteredRows.length} of {summary.total}
+                  </span>
+                </p>
+              )}
+            </div>
+            {statusFilter !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setStatusFilter('all')}
+                className="inline-flex min-h-[36px] items-center justify-center gap-1.5 self-start rounded-lg border border-primary-200 bg-white px-3 text-xs font-semibold text-primary-800 shadow-sm transition hover:bg-primary-50 sm:self-auto"
+              >
+                <X className="h-3.5 w-3.5" aria-hidden />
+                Clear filter
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -235,6 +440,26 @@ export default function AdminTodayBoard({ embedded = false }: AdminTodayBoardPro
         <div className="rounded-2xl border bg-white p-10 text-center">
           <Loader2 className="mx-auto h-8 w-8 animate-spin text-primary-700" />
         </div>
+      ) : filteredRows.length === 0 && summary && summary.total > 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-gradient-to-br from-slate-50 to-white px-6 py-12 text-center shadow-sm">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-500">
+            <Filter className="h-5 w-5" aria-hidden />
+          </div>
+          <h3 className="mt-4 text-base font-semibold text-gray-900">
+            No {activeCard?.label?.toLowerCase() ?? 'matching'} staff
+          </h3>
+          <p className="mx-auto mt-1.5 max-w-sm text-sm text-gray-600">
+            Nobody matches this status for {date}. Try another card or clear the filter.
+          </p>
+          <button
+            type="button"
+            onClick={() => setStatusFilter('all')}
+            className="mt-5 inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary-700 px-4 text-sm font-semibold text-white"
+          >
+            <Users className="h-4 w-4" aria-hidden />
+            Show all staff
+          </button>
+        </div>
       ) : (
         <>
           {/* Desktop table */}
@@ -250,215 +475,254 @@ export default function AdminTodayBoard({ embedded = false }: AdminTodayBoardPro
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-100">
-                {board?.rows.map((row) => {
-                  const busy = actingId === (row.record?.id || row.assignment.id)
-                  return (
-                    <tr key={row.assignment.id} className="align-top">
-                      <td className="px-4 py-3">
-                        <p className="font-semibold text-gray-900">{row.assignment.userName}</p>
-                        <p className="text-xs text-gray-500">{row.assignment.userEmail}</p>
-                      </td>
-                      <td className="px-4 py-3 text-gray-700">
-                        <p>{row.campus?.name}</p>
-                        <p className="text-xs text-gray-500">{row.group?.name}</p>
-                        {typeof row.record?.checkInDistanceM === 'number' && (
-                          <p className="mt-1 inline-flex items-center gap-1 text-xs text-orange-700">
-                            <MapPin className="h-3 w-3" />
-                            {row.record.checkInDistanceM}m from fence
-                          </p>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 text-gray-700">
-                        <p>
-                          In {formatTime(row.record?.checkInAt)}
-                          {row.record?.checkInOtherDevice ? (
-                            <span className="ml-1 text-xs font-semibold text-violet-700">
-                              · other device
-                            </span>
-                          ) : null}
-                        </p>
-                        <p>
-                          Out {formatTime(row.record?.checkOutAt)}
-                          {row.record?.checkOutOtherDevice ? (
-                            <span className="ml-1 text-xs font-semibold text-violet-700">
-                              · other device
-                            </span>
-                          ) : null}
-                        </p>
-                        {row.record?.lateLabel && (
-                          <p className="mt-1 text-xs font-semibold text-amber-700">
-                            Late {row.record.lateLabel}
-                          </p>
-                        )}
-                        {row.record?.earlyLeaveLabel && (
-                          <p className="text-xs font-semibold text-rose-700">
-                            Early out {row.record.earlyLeaveLabel}
-                          </p>
-                        )}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span
-                          className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${statusClass(row.status)}`}
-                        >
-                          {statusLabel(row.status)}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="flex flex-wrap gap-1.5">
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => act('Approve', row)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
-                          >
-                            <CheckCircle2 className="h-3.5 w-3.5" />
-                            Approve
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => act('ApproveLeave', row)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-2.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
-                          >
-                            <Umbrella className="h-3.5 w-3.5" />
-                            Leave
-                          </button>
-                          <button
-                            type="button"
-                            disabled={busy}
-                            onClick={() => act('MarkAbsent', row)}
-                            className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
-                          >
-                            <UserX className="h-3.5 w-3.5" />
-                            Absent
-                          </button>
-                          {row.status === 'PendingVerification' && (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => act('Reject', row)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs font-semibold text-gray-700 disabled:opacity-50"
-                            >
-                              <XCircle className="h-3.5 w-3.5" />
-                              Reject
-                            </button>
-                          )}
-                          {row.record?.id && (
-                            <button
-                              type="button"
-                              disabled={busy}
-                              onClick={() => removeRecord(row)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 disabled:opacity-50"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                              Delete
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
+                {filteredRows.map((row) => (
+                  <BoardDesktopRow
+                    key={row.assignment.id}
+                    row={row}
+                    busy={actingId === (row.record?.id || row.assignment.id)}
+                    onApprove={() => act('Approve', row)}
+                    onLeave={() => act('ApproveLeave', row)}
+                    onAbsent={() => act('MarkAbsent', row)}
+                    onReject={() => act('Reject', row)}
+                    onDelete={() => removeRecord(row)}
+                  />
+                ))}
               </tbody>
             </table>
           </div>
 
           {/* Mobile cards */}
           <div className="space-y-3 lg:hidden">
-            {board?.rows.map((row) => {
-              const busy = actingId === (row.record?.id || row.assignment.id)
-              return (
-                <div
-                  key={row.assignment.id}
-                  className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <p className="font-semibold text-gray-900">{row.assignment.userName}</p>
-                      <p className="text-xs text-gray-500">
-                        {row.campus?.name} · {row.group?.name}
-                      </p>
-                    </div>
-                    <span
-                      className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${statusClass(row.status)}`}
-                    >
-                      {statusLabel(row.status)}
-                    </span>
-                  </div>
-                  <p className="mt-2 flex items-center gap-1 text-sm text-gray-600">
-                    <Clock className="h-3.5 w-3.5" />
-                    In {formatTime(row.record?.checkInAt)}
-                    {row.record?.checkInOtherDevice ? ' (other device)' : ''}
-                    {' · '}
-                    Out {formatTime(row.record?.checkOutAt)}
-                    {row.record?.checkOutOtherDevice ? ' (other device)' : ''}
-                  </p>
-                  {(row.record?.lateLabel || row.record?.earlyLeaveLabel) && (
-                    <p className="mt-1 text-xs font-medium text-amber-800">
-                      {row.record.lateLabel ? `Late ${row.record.lateLabel}` : ''}
-                      {row.record.lateLabel && row.record.earlyLeaveLabel ? ' · ' : ''}
-                      {row.record.earlyLeaveLabel
-                        ? `Early out ${row.record.earlyLeaveLabel}`
-                        : ''}
-                    </p>
-                  )}
-                  {typeof row.record?.checkInDistanceM === 'number' && (
-                    <p className="mt-1 text-xs text-orange-700">
-                      GPS {row.record.checkInDistanceM}m from campus fence
-                    </p>
-                  )}
-                  <div className="mt-3 grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => act('Approve', row)}
-                      className="min-h-[44px] rounded-xl bg-emerald-600 text-sm font-semibold text-white disabled:opacity-50"
-                    >
-                      Approve
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => act('ApproveLeave', row)}
-                      className="min-h-[44px] rounded-xl bg-sky-600 text-sm font-semibold text-white disabled:opacity-50"
-                    >
-                      Leave
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy}
-                      onClick={() => act('MarkAbsent', row)}
-                      className="min-h-[44px] rounded-xl bg-rose-600 text-sm font-semibold text-white disabled:opacity-50"
-                    >
-                      Absent
-                    </button>
-                    {row.status === 'PendingVerification' && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => act('Reject', row)}
-                        className="min-h-[44px] rounded-xl border border-gray-300 text-sm font-semibold text-gray-700 disabled:opacity-50"
-                      >
-                        Reject
-                      </button>
-                    )}
-                    {row.record?.id && (
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => removeRecord(row)}
-                        className="col-span-2 min-h-[44px] rounded-xl border border-rose-200 bg-rose-50 text-sm font-semibold text-rose-700 disabled:opacity-50"
-                      >
-                        Delete record
-                      </button>
-                    )}
-                  </div>
-                </div>
-              )
-            })}
+            {filteredRows.map((row) => (
+              <BoardMobileCard
+                key={row.assignment.id}
+                row={row}
+                busy={actingId === (row.record?.id || row.assignment.id)}
+                onApprove={() => act('Approve', row)}
+                onLeave={() => act('ApproveLeave', row)}
+                onAbsent={() => act('MarkAbsent', row)}
+                onReject={() => act('Reject', row)}
+                onDelete={() => removeRecord(row)}
+              />
+            ))}
           </div>
         </>
       )}
+    </div>
+  )
+}
+
+type RowActions = {
+  row: BoardRow
+  busy: boolean
+  onApprove: () => void
+  onLeave: () => void
+  onAbsent: () => void
+  onReject: () => void
+  onDelete: () => void
+}
+
+function BoardDesktopRow({
+  row,
+  busy,
+  onApprove,
+  onLeave,
+  onAbsent,
+  onReject,
+  onDelete,
+}: RowActions) {
+  return (
+    <tr className="align-top transition-colors hover:bg-slate-50/70">
+      <td className="px-4 py-3">
+        <p className="font-semibold text-gray-900">{row.assignment.userName}</p>
+        <p className="text-xs text-gray-500">{row.assignment.userEmail}</p>
+      </td>
+      <td className="px-4 py-3 text-gray-700">
+        <p>{row.campus?.name}</p>
+        <p className="text-xs text-gray-500">{row.group?.name}</p>
+        {typeof row.record?.checkInDistanceM === 'number' && (
+          <p className="mt-1 inline-flex items-center gap-1 text-xs text-orange-700">
+            <MapPin className="h-3 w-3" />
+            {row.record.checkInDistanceM}m from fence
+          </p>
+        )}
+      </td>
+      <td className="px-4 py-3 text-gray-700">
+        <p>
+          In {formatTime(row.record?.checkInAt)}
+          {row.record?.checkInOtherDevice ? (
+            <span className="ml-1 text-xs font-semibold text-violet-700">· other device</span>
+          ) : null}
+        </p>
+        <p>
+          Out {formatTime(row.record?.checkOutAt)}
+          {row.record?.checkOutOtherDevice ? (
+            <span className="ml-1 text-xs font-semibold text-violet-700">· other device</span>
+          ) : null}
+        </p>
+        {row.record?.lateLabel && (
+          <p className="mt-1 text-xs font-semibold text-amber-700">Late {row.record.lateLabel}</p>
+        )}
+        {row.record?.earlyLeaveLabel && (
+          <p className="text-xs font-semibold text-rose-700">
+            Early out {row.record.earlyLeaveLabel}
+          </p>
+        )}
+      </td>
+      <td className="px-4 py-3">
+        <span
+          className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${statusClass(row.status)}`}
+        >
+          {statusLabel(row.status)}
+        </span>
+      </td>
+      <td className="px-4 py-3">
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onApprove}
+            className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+          >
+            <CheckCircle2 className="h-3.5 w-3.5" />
+            Approve
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onLeave}
+            className="inline-flex items-center gap-1 rounded-lg bg-sky-600 px-2.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+          >
+            <Umbrella className="h-3.5 w-3.5" />
+            Leave
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onAbsent}
+            className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1.5 text-xs font-semibold text-white disabled:opacity-50"
+          >
+            <UserX className="h-3.5 w-3.5" />
+            Absent
+          </button>
+          {row.status === 'PendingVerification' && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onReject}
+              className="inline-flex items-center gap-1 rounded-lg border border-gray-300 px-2.5 py-1.5 text-xs font-semibold text-gray-700 disabled:opacity-50"
+            >
+              <XCircle className="h-3.5 w-3.5" />
+              Reject
+            </button>
+          )}
+          {row.record?.id && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={onDelete}
+              className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 disabled:opacity-50"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              Delete
+            </button>
+          )}
+        </div>
+      </td>
+    </tr>
+  )
+}
+
+function BoardMobileCard({
+  row,
+  busy,
+  onApprove,
+  onLeave,
+  onAbsent,
+  onReject,
+  onDelete,
+}: RowActions) {
+  return (
+    <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition hover:border-slate-300">
+      <div className="flex items-start justify-between gap-2">
+        <div>
+          <p className="font-semibold text-gray-900">{row.assignment.userName}</p>
+          <p className="text-xs text-gray-500">
+            {row.campus?.name} · {row.group?.name}
+          </p>
+        </div>
+        <span
+          className={`rounded-full border px-2.5 py-1 text-xs font-semibold ${statusClass(row.status)}`}
+        >
+          {statusLabel(row.status)}
+        </span>
+      </div>
+      <p className="mt-2 flex items-center gap-1 text-sm text-gray-600">
+        <Clock className="h-3.5 w-3.5" />
+        In {formatTime(row.record?.checkInAt)}
+        {row.record?.checkInOtherDevice ? ' (other device)' : ''}
+        {' · '}
+        Out {formatTime(row.record?.checkOutAt)}
+        {row.record?.checkOutOtherDevice ? ' (other device)' : ''}
+      </p>
+      {(row.record?.lateLabel || row.record?.earlyLeaveLabel) && (
+        <p className="mt-1 text-xs font-medium text-amber-800">
+          {row.record.lateLabel ? `Late ${row.record.lateLabel}` : ''}
+          {row.record.lateLabel && row.record.earlyLeaveLabel ? ' · ' : ''}
+          {row.record.earlyLeaveLabel ? `Early out ${row.record.earlyLeaveLabel}` : ''}
+        </p>
+      )}
+      {typeof row.record?.checkInDistanceM === 'number' && (
+        <p className="mt-1 text-xs text-orange-700">
+          GPS {row.record.checkInDistanceM}m from campus fence
+        </p>
+      )}
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onApprove}
+          className="min-h-[44px] rounded-xl bg-emerald-600 text-sm font-semibold text-white disabled:opacity-50"
+        >
+          Approve
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onLeave}
+          className="min-h-[44px] rounded-xl bg-sky-600 text-sm font-semibold text-white disabled:opacity-50"
+        >
+          Leave
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onAbsent}
+          className="min-h-[44px] rounded-xl bg-rose-600 text-sm font-semibold text-white disabled:opacity-50"
+        >
+          Absent
+        </button>
+        {row.status === 'PendingVerification' && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onReject}
+            className="min-h-[44px] rounded-xl border border-gray-300 text-sm font-semibold text-gray-700 disabled:opacity-50"
+          >
+            Reject
+          </button>
+        )}
+        {row.record?.id && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={onDelete}
+            className="col-span-2 min-h-[44px] rounded-xl border border-rose-200 bg-rose-50 text-sm font-semibold text-rose-700 disabled:opacity-50"
+          >
+            Delete record
+          </button>
+        )}
+      </div>
     </div>
   )
 }
