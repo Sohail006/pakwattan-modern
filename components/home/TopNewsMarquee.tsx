@@ -61,14 +61,14 @@ const TopNewsMarquee = () => {
   if (loading) {
     return (
       <div
-        className="bg-gradient-to-r from-accent-400 via-accent-500 to-accent-400 text-black py-1 pt-14 sm:pt-16 text-sm sm:text-base font-bold shadow-lg relative overflow-hidden"
+        className="bg-gradient-to-r from-accent-400 via-accent-500 to-accent-400 text-black py-1.5 text-sm sm:text-base font-bold shadow-lg relative overflow-hidden"
         role="status"
         aria-busy="true"
         aria-live="polite"
         aria-label="Loading latest news"
       >
         <Container className="text-center px-4">
-          <div className="flex items-center justify-center py-2">
+          <div className="flex items-center justify-center py-0.5">
             <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
           </div>
         </Container>
@@ -77,12 +77,7 @@ const TopNewsMarquee = () => {
   }
 
   if (marqueeItems.length === 0) {
-    return (
-      <div
-        className="bg-gradient-to-r from-accent-400 via-accent-500 to-accent-400 text-black py-1 pt-14 sm:pt-16 text-sm sm:text-base font-bold shadow-lg relative overflow-hidden min-h-[3rem]"
-        aria-hidden
-      />
-    )
+    return null
   }
 
   const renderItems = (keyPrefix: string) =>
@@ -96,10 +91,10 @@ const TopNewsMarquee = () => {
     ))
 
   return (
-    <div className="bg-gradient-to-r from-accent-400 via-accent-500 to-accent-400 text-black py-1 pt-14 sm:pt-16 text-sm sm:text-base font-bold shadow-lg relative overflow-hidden">
+    <div className="bg-gradient-to-r from-accent-400 via-accent-500 to-accent-400 text-black py-1.5 text-sm sm:text-base font-bold shadow-lg relative overflow-hidden">
       <Container className="text-center px-4">
         <div
-          className="overflow-hidden relative"
+          className="overflow-hidden relative flex items-center min-h-[1.75rem] sm:min-h-[2rem]"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
           onTouchStart={() => setPaused(true)}
