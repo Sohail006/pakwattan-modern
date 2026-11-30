@@ -54,6 +54,8 @@ export interface PakiansFacultyRegistrationResponse {
   verifiedAt?: string | null
   verificationNotes?: string | null
   isActive: boolean
+  /** When true, staff may check in/out at any registered campus geofence */
+  allowCheckInFromOtherCampuses: boolean
   registrationDate: string
 }
 
@@ -97,6 +99,9 @@ function normalizeRow(data: unknown): PakiansFacultyRegistrationResponse {
     verifiedAt: (r.verifiedAt ?? r.VerifiedAt) as string | null | undefined,
     verificationNotes: (r.verificationNotes ?? r.VerificationNotes) as string | null | undefined,
     isActive: Boolean(r.isActive ?? r.IsActive ?? true),
+    allowCheckInFromOtherCampuses: Boolean(
+      r.allowCheckInFromOtherCampuses ?? r.AllowCheckInFromOtherCampuses ?? false
+    ),
     registrationDate: String(r.registrationDate ?? r.RegistrationDate ?? ''),
   }
 }
@@ -173,6 +178,20 @@ export async function updatePakiansFacultyActiveStatus(
 ): Promise<PakiansFacultyRegistrationResponse> {
   try {
     const response = await api.put<unknown>(`/api/pakians-faculty/${id}/active-status`, { isActive })
+    return normalizeRow(response)
+  } catch (error) {
+    throw new Error(extractErrorMessage(error))
+  }
+}
+
+export async function updatePakiansFacultyOtherCampusCheckIn(
+  id: number,
+  allowCheckInFromOtherCampuses: boolean
+): Promise<PakiansFacultyRegistrationResponse> {
+  try {
+    const response = await api.put<unknown>(`/api/pakians-faculty/${id}/other-campus-check-in`, {
+      allowCheckInFromOtherCampuses,
+    })
     return normalizeRow(response)
   } catch (error) {
     throw new Error(extractErrorMessage(error))

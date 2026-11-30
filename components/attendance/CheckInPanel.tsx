@@ -198,6 +198,7 @@ export default function CheckInPanel() {
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1">
               <MapPin className="h-3.5 w-3.5" />
               {state.campus?.name}
+              {state.allowCheckInFromOtherCampuses ? ' · any campus OK' : ''}
             </span>
             <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1">
               <Clock3 className="h-3.5 w-3.5" />
@@ -325,8 +326,11 @@ export default function CheckInPanel() {
           ) : (
             <p className="mt-4 flex items-start gap-2 text-xs text-emerald-100/90">
               <Navigation className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              Check-in and check-out both require GPS inside the campus radius (
-              {state.campus?.radiusMeters ?? 120}m). Late / early times use minutes first, then hours.
+              Check-in and check-out require GPS inside
+              {state.allowCheckInFromOtherCampuses
+                ? ' any registered campus geofence'
+                : ` your assigned campus radius (${state.campus?.radiusMeters ?? 120}m)`}
+              . Late / early times use minutes first, then hours.
             </p>
           )}
         </div>

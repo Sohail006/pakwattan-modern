@@ -44,6 +44,7 @@ export function exportPakiansFacultyToExcel(
     WhatsApp: row.whatsAppNumber,
     'Verification Status': verificationLabel(row.verificationStatus),
     Active: row.isActive ? 'Yes' : 'No',
+    'Any Campus Check-In': row.allowCheckInFromOtherCampuses ? 'Allowed' : 'Restricted',
     'Registration Date': row.registrationDate ? formatDate(row.registrationDate) : '',
     'Verified At': row.verifiedAt ? formatDate(row.verifiedAt) : '',
     Notes: row.verificationNotes || '',

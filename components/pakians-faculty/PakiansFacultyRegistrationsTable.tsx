@@ -11,6 +11,8 @@ import {
   Download,
   Eye,
   Loader2,
+  MapPin,
+  MapPinOff,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -25,6 +27,7 @@ import {
   deletePakiansFacultyRegistration,
   getAllPakiansFacultyRegistrations,
   updatePakiansFacultyActiveStatus,
+  updatePakiansFacultyOtherCampusCheckIn,
   updatePakiansFacultyVerification,
   type PakiansFacultyRegistrationResponse,
 } from '@/lib/api/pakiansFaculty'
@@ -105,6 +108,7 @@ export default function PakiansFacultyRegistrationsTable() {
   const [verifying, setVerifying] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState<PakiansFacultyRegistrationResponse | null>(null)
   const [togglingId, setTogglingId] = useState<number | null>(null)
+  const [togglingCampusId, setTogglingCampusId] = useState<number | null>(null)
 
   const debouncedSetSearch = useRef(
     debounce((value: string) => setDebouncedSearch(value), 300)
@@ -239,6 +243,24 @@ export default function PakiansFacultyRegistrationsTable() {
       toastService.error(e instanceof Error ? e.message : 'Failed to update status')
     } finally {
       setTogglingId(null)
+    }
+  }
+
+  const handleToggleOtherCampusCheckIn = async (row: PakiansFacultyRegistrationResponse) => {
+    const next = !row.allowCheckInFromOtherCampuses
+    setTogglingCampusId(row.id)
+    try {
+      await updatePakiansFacultyOtherCampusCheckIn(row.id, next)
+      toastService.success(
+        next
+          ? 'Allowed check-in/out from any registered campus'
+          : 'Restricted to assigned campus only'
+      )
+      await load()
+    } catch (e) {
+      toastService.error(e instanceof Error ? e.message : 'Failed to update campus check-in setting')
+    } finally {
+      setTogglingCampusId(null)
     }
   }
 
@@ -528,6 +550,29 @@ export default function PakiansFacultyRegistrationsTable() {
                           </button>
                           <button
                             type="button"
+                            onClick={() => handleToggleOtherCampusCheckIn(row)}
+                            disabled={togglingCampusId === row.id}
+                            className={`rounded-lg p-2 disabled:opacity-50 ${
+                              row.allowCheckInFromOtherCampuses
+                                ? 'text-emerald-700 hover:bg-emerald-50'
+                                : 'text-gray-500 hover:bg-amber-50 hover:text-amber-700'
+                            }`}
+                            title={
+                              row.allowCheckInFromOtherCampuses
+                                ? 'Any campus check-in: ON (click to restrict to assigned campus)'
+                                : 'Any campus check-in: OFF (click to allow all campuses)'
+                            }
+                          >
+                            {togglingCampusId === row.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : row.allowCheckInFromOtherCampuses ? (
+                              <MapPin className="h-4 w-4" />
+                            ) : (
+                              <MapPinOff className="h-4 w-4" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
                             onClick={() => setConfirmDelete(row)}
                             className="rounded-lg p-2 text-gray-500 hover:bg-red-50 hover:text-red-700"
                             title="Delete"
@@ -624,6 +669,22 @@ export default function PakiansFacultyRegistrationsTable() {
                   </button>
                   <button
                     type="button"
+                    onClick={() => handleToggleOtherCampusCheckIn(row)}
+                    disabled={togglingCampusId === row.id}
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
+                      row.allowCheckInFromOtherCampuses
+                        ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
+                        : 'border-amber-200 bg-amber-50 text-amber-800'
+                    }`}
+                  >
+                    {togglingCampusId === row.id
+                      ? 'Updating…'
+                      : row.allowCheckInFromOtherCampuses
+                        ? 'Any campus: ON'
+                        : 'Any campus: OFF'}
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => setConfirmDelete(row)}
                     className="rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-800"
                   >
@@ -705,6 +766,10 @@ export default function PakiansFacultyRegistrationsTable() {
                 ['Experience', `${viewingDetails.experienceYears} year(s)`],
                 ['Mobile', viewingDetails.mobileNumber],
                 ['WhatsApp', viewingDetails.whatsAppNumber],
+                [
+                  'Any-campus check-in',
+                  viewingDetails.allowCheckInFromOtherCampuses ? 'Allowed' : 'Restricted',
+                ],
                 ['Registered', formatDate(viewingDetails.registrationDate)],
               ].map(([label, value]) => (
                 <div key={label} className="flex justify-between gap-4 border-b border-gray-50 pb-2">

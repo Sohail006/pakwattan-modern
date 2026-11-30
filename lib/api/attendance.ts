@@ -254,6 +254,8 @@ export async function getMyAttendanceToday() {
         canCheckIn: boolean
         canCheckOut: boolean
         requireCheckout?: boolean
+        /** When true, GPS may be inside any active campus geofence */
+        allowCheckInFromOtherCampuses?: boolean
         date: string
         /** Effective times for today (Friday schedule when configured) */
         effectiveShiftStart?: string | null
