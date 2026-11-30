@@ -175,10 +175,10 @@ export default function CheckInPanel() {
   }
 
   const today = state.today
+  const start = state.effectiveShiftStart || state.group?.shiftStart
+  const end = state.effectiveShiftEnd || state.group?.shiftEnd
   const shiftLabel =
-    state.group?.shiftStart && state.group?.shiftEnd
-      ? `${formatTime(state.group.shiftStart)} – ${formatTime(state.group.shiftEnd)}`
-      : null
+    start && end ? `${formatTime(start)} – ${formatTime(end)}` : null
 
   return (
     <div className="space-y-5">
@@ -189,6 +189,7 @@ export default function CheckInPanel() {
         <div className="relative">
           <p className="text-xs font-semibold uppercase tracking-[0.18em] text-emerald-100/90">
             Today · {formatDate(state.date)}
+            {state.usingFridaySchedule ? ' · Friday hours' : ''}
           </p>
           <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
             {state.assignment?.userName || 'My Attendance'}

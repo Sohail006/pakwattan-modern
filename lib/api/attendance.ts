@@ -155,6 +155,8 @@ export async function saveAttendanceGroup(
     graceMinutes: number
     shiftStart: string
     shiftEnd: string
+    fridayShiftStart?: string | null
+    fridayShiftEnd?: string | null
   }
 ) {
   if (data.id) {
@@ -253,6 +255,10 @@ export async function getMyAttendanceToday() {
         canCheckOut: boolean
         requireCheckout?: boolean
         date: string
+        /** Effective times for today (Friday schedule when configured) */
+        effectiveShiftStart?: string | null
+        effectiveShiftEnd?: string | null
+        usingFridaySchedule?: boolean
         deviceBound?: boolean
         thisDeviceMatches?: boolean | null
         isWorkingDay?: boolean

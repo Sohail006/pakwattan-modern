@@ -34,9 +34,12 @@ export interface StaffGroup {
   kind: StaffGroupKind
   /** Minutes after shift start still counted Present (not Late) */
   graceMinutes: number
-  /** Local time HH:mm (Asia/Karachi) */
+  /** Local time HH:mm (Asia/Karachi) — used Mon–Thu / Sat / Sun as applicable */
   shiftStart: string
   shiftEnd: string
+  /** Optional Friday-only times; omit/null = use shiftStart/shiftEnd on Friday */
+  fridayShiftStart?: string | null
+  fridayShiftEnd?: string | null
   requireCheckout: boolean
   isActive: boolean
   createdAt: string

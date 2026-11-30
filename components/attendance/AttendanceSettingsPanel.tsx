@@ -94,6 +94,9 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
     graceMinutes: '15',
     shiftStart: '08:00',
     shiftEnd: '14:30',
+    useFridayHours: false,
+    fridayShiftStart: '08:00',
+    fridayShiftEnd: '12:30',
   })
   const [staffForm, setStaffForm] = useState({
     userId: '',
@@ -274,6 +277,21 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
     setError(null)
     setOk(null)
     try {
+      if (!groupForm.name.trim()) {
+        setError('Group name is required.')
+        return
+      }
+      if (!groupForm.shiftStart || !groupForm.shiftEnd) {
+        setError('Regular shift start and end are required.')
+        return
+      }
+      if (
+        groupForm.useFridayHours &&
+        (!groupForm.fridayShiftStart || !groupForm.fridayShiftEnd)
+      ) {
+        setError('Set both Friday start and Friday end, or turn off Friday hours.')
+        return
+      }
       await saveAttendanceGroup({
         id: groupForm.id || undefined,
         name: groupForm.name,
@@ -281,6 +299,8 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
         graceMinutes: parseInt(groupForm.graceMinutes, 10),
         shiftStart: groupForm.shiftStart,
         shiftEnd: groupForm.shiftEnd,
+        fridayShiftStart: groupForm.useFridayHours ? groupForm.fridayShiftStart : null,
+        fridayShiftEnd: groupForm.useFridayHours ? groupForm.fridayShiftEnd : null,
         requireCheckout: true,
         isActive: true,
       })
@@ -291,6 +311,9 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
         graceMinutes: '15',
         shiftStart: '08:00',
         shiftEnd: '14:30',
+        useFridayHours: false,
+        fridayShiftStart: '08:00',
+        fridayShiftEnd: '12:30',
       })
       setOk('Staff group saved.')
       await refresh()
@@ -611,30 +634,99 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                       setGroupForm({ ...groupForm, graceMinutes: e.target.value })
                     }
                   />
-                  <div className="grid grid-cols-2 gap-2">
-                    <label className="text-xs font-semibold text-gray-600">
-                      Shift start
-                      <input
-                        type="time"
-                        className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm"
-                        value={groupForm.shiftStart}
-                        onChange={(e) =>
-                          setGroupForm({ ...groupForm, shiftStart: e.target.value })
-                        }
-                      />
-                    </label>
-                    <label className="text-xs font-semibold text-gray-600">
-                      Shift end
-                      <input
-                        type="time"
-                        className="mt-1 w-full rounded-xl border border-gray-300 px-3 py-2.5 text-sm"
-                        value={groupForm.shiftEnd}
-                        onChange={(e) =>
-                          setGroupForm({ ...groupForm, shiftEnd: e.target.value })
-                        }
-                      />
-                    </label>
+                  <div className="rounded-xl border border-gray-100 bg-slate-50/80 p-3">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">
+                      Regular hours
+                    </p>
+                    <p className="mt-0.5 text-xs text-gray-500">
+                      Used every day except Friday when Friday hours are set.
+                    </p>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      <label className="text-xs font-semibold text-gray-600">
+                        Start
+                        <input
+                          type="time"
+                          className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm"
+                          value={groupForm.shiftStart}
+                          onChange={(e) =>
+                            setGroupForm({ ...groupForm, shiftStart: e.target.value })
+                          }
+                        />
+                      </label>
+                      <label className="text-xs font-semibold text-gray-600">
+                        End
+                        <input
+                          type="time"
+                          className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm"
+                          value={groupForm.shiftEnd}
+                          onChange={(e) =>
+                            setGroupForm({ ...groupForm, shiftEnd: e.target.value })
+                          }
+                        />
+                      </label>
+                    </div>
                   </div>
+
+                  <div className="rounded-xl border border-amber-100 bg-amber-50/70 p-3">
+                    <label className="flex cursor-pointer items-start gap-2.5">
+                      <input
+                        type="checkbox"
+                        className="mt-1 h-4 w-4 rounded border-gray-300 text-emerald-700 focus:ring-emerald-600"
+                        checked={groupForm.useFridayHours}
+                        onChange={(e) =>
+                          setGroupForm({
+                            ...groupForm,
+                            useFridayHours: e.target.checked,
+                            fridayShiftStart:
+                              groupForm.fridayShiftStart || groupForm.shiftStart || '08:00',
+                            fridayShiftEnd:
+                              groupForm.fridayShiftEnd || '12:30',
+                          })
+                        }
+                      />
+                      <span>
+                        <span className="block text-sm font-semibold text-gray-900">
+                          Different hours on Friday
+                        </span>
+                        <span className="mt-0.5 block text-xs text-gray-600">
+                          Optional. If off, Friday uses the same start/end as regular hours.
+                        </span>
+                      </span>
+                    </label>
+                    {groupForm.useFridayHours && (
+                      <div className="mt-3 grid grid-cols-2 gap-2 border-t border-amber-100/80 pt-3">
+                        <label className="text-xs font-semibold text-gray-600">
+                          Friday start
+                          <input
+                            type="time"
+                            className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm"
+                            value={groupForm.fridayShiftStart}
+                            onChange={(e) =>
+                              setGroupForm({
+                                ...groupForm,
+                                fridayShiftStart: e.target.value,
+                              })
+                            }
+                          />
+                        </label>
+                        <label className="text-xs font-semibold text-gray-600">
+                          Friday end
+                          <input
+                            type="time"
+                            className="mt-1 w-full rounded-xl border border-gray-300 bg-white px-3 py-2.5 text-sm"
+                            value={groupForm.fridayShiftEnd}
+                            onChange={(e) =>
+                              setGroupForm({
+                                ...groupForm,
+                                fridayShiftEnd: e.target.value,
+                              })
+                            }
+                          />
+                        </label>
+                      </div>
+                    )}
+                  </div>
+
                   <button
                     type="button"
                     disabled={saving}
@@ -647,7 +739,10 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
               </div>
 
               <div className="space-y-3">
-                {groups.map((g) => (
+                {groups.map((g) => {
+                  const hasFriday =
+                    Boolean(g.fridayShiftStart?.trim()) && Boolean(g.fridayShiftEnd?.trim())
+                  return (
                   <div key={g.id} className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
                     <div className="flex items-start justify-between gap-2">
                       <div>
@@ -656,6 +751,12 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                           {g.kind} · grace {g.graceMinutes}m ·{' '}
                           {formatTime(g.shiftStart)}–{formatTime(g.shiftEnd)}
                         </p>
+                        {hasFriday && (
+                          <p className="mt-1 text-xs font-medium text-amber-800">
+                            Friday · {formatTime(g.fridayShiftStart!)}–
+                            {formatTime(g.fridayShiftEnd!)}
+                          </p>
+                        )}
                       </div>
                       <button
                         type="button"
@@ -668,6 +769,9 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                             graceMinutes: String(g.graceMinutes),
                             shiftStart: g.shiftStart,
                             shiftEnd: g.shiftEnd,
+                            useFridayHours: hasFriday,
+                            fridayShiftStart: g.fridayShiftStart || g.shiftStart || '08:00',
+                            fridayShiftEnd: g.fridayShiftEnd || '12:30',
                           })
                         }
                       >
@@ -675,7 +779,8 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                       </button>
                     </div>
                   </div>
-                ))}
+                  )
+                })}
               </div>
             </div>
           )}
