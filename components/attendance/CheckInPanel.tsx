@@ -15,37 +15,92 @@ import {
   attendanceCheckIn,
   attendanceCheckOut,
   getMyAttendanceHistory,
-  getMyAttendanceToday,
-  requestDeviceLocation,
+  prewarmAttendanceLocation,
+  requestAttendanceLocation,
 } from '@/lib/api/attendance'
 import type { AttendanceRecord } from '@/lib/attendance/types'
+import {
+  fetchMyAttendanceToday,
+  peekMyAttendanceCache,
+  setMyAttendanceCache,
+  type MyAttendanceToday,
+} from '@/lib/attendance/myAttendanceCache'
 import { formatDate, formatTime, statusClass, statusLabel } from './statusStyles'
 
-type TodayState = Awaited<ReturnType<typeof getMyAttendanceToday>>
+type ActingPhase = 'idle' | 'locating' | 'submitting'
 
 function isBlockedStatus(status?: string | null) {
   return status === 'Absent' || status === 'OnLeave' || status === 'Rejected'
 }
 
+function applyRecordToState(
+  prev: MyAttendanceToday,
+  record: AttendanceRecord,
+  extras?: Partial<MyAttendanceToday>
+): MyAttendanceToday {
+  const blocked = isBlockedStatus(record.status)
+  const checkedIn = Boolean(record.checkInAt)
+  const checkedOut = Boolean(record.checkOutAt)
+  const isWorkingDay = prev.isWorkingDay !== false
+
+  return {
+    ...prev,
+    ...extras,
+    today: record,
+    canCheckIn: isWorkingDay && !blocked && !checkedIn,
+    canCheckOut: !blocked && checkedIn && !checkedOut,
+  }
+}
+
 export default function CheckInPanel() {
-  const [loading, setLoading] = useState(true)
-  const [acting, setActing] = useState(false)
+  const cached = peekMyAttendanceCache()
+  const [loading, setLoading] = useState(!cached)
+  const [actingPhase, setActingPhase] = useState<ActingPhase>('idle')
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const [history, setHistory] = useState<AttendanceRecord[]>([])
-  const [state, setState] = useState<TodayState | null>(null)
+  const [historyLoaded, setHistoryLoaded] = useState(false)
+  const [state, setState] = useState<MyAttendanceToday | null>(cached)
 
-  const refresh = useCallback(async () => {
-    setLoading(true)
+  const softRefresh = useCallback(async (opts?: { force?: boolean; withHistory?: boolean }) => {
+    try {
+      const today = await fetchMyAttendanceToday({ force: opts?.force })
+      setState(today)
+      setMyAttendanceCache(today)
+      setError(null)
+      if (opts?.withHistory) {
+        getMyAttendanceHistory(7)
+          .then((rows) => {
+            setHistory(rows)
+            setHistoryLoaded(true)
+          })
+          .catch(() => {
+            setHistory([])
+            setHistoryLoaded(true)
+          })
+      }
+    } catch {
+      // Keep optimistic UI after a successful punch; do not blank the panel
+    }
+  }, [])
+
+  const initialLoad = useCallback(async () => {
+    const hadCache = Boolean(peekMyAttendanceCache())
+    if (!hadCache) setLoading(true)
     setError(null)
     try {
-      // Today first so check-in/out buttons appear quickly; history loads after
-      const today = await getMyAttendanceToday()
+      const today = await fetchMyAttendanceToday({ force: !hadCache })
       setState(today)
       setLoading(false)
       getMyAttendanceHistory(7)
-        .then(setHistory)
-        .catch(() => setHistory([]))
+        .then((rows) => {
+          setHistory(rows)
+          setHistoryLoaded(true)
+        })
+        .catch(() => {
+          setHistory([])
+          setHistoryLoaded(true)
+        })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to load attendance.')
       setLoading(false)
@@ -53,14 +108,13 @@ export default function CheckInPanel() {
   }, [])
 
   useEffect(() => {
-    refresh()
-  }, [refresh])
+    initialLoad()
+  }, [initialLoad])
 
   /** Prefer API flags; fall back to derived only when API omitted them (not on calendar off days). */
   const { canCheckIn, canCheckOut } = useMemo(() => {
     if (!state?.assigned) return { canCheckIn: false, canCheckOut: false }
     if (state.isWorkingDay === false) {
-      // Off day / holiday / vacation — hide check-in; allow check-out only if already in
       const checkedIn = Boolean(state.today?.checkInAt)
       const checkedOut = Boolean(state.today?.checkOutAt)
       return {
@@ -86,12 +140,21 @@ export default function CheckInPanel() {
     }
   }, [state])
 
+  // Warm GPS while staff view the panel so the first tap is often instant
+  useEffect(() => {
+    if (!canCheckIn && !canCheckOut) return
+    prewarmAttendanceLocation()
+  }, [canCheckIn, canCheckOut])
+
+  const acting = actingPhase !== 'idle'
+
   const runCheckIn = async () => {
-    setActing(true)
+    setActingPhase('locating')
     setError(null)
     setSuccess(null)
     try {
-      const pos = await requestDeviceLocation()
+      const pos = await requestAttendanceLocation()
+      setActingPhase('submitting')
       const result = await attendanceCheckIn({
         latitude: pos.coords.latitude,
         longitude: pos.coords.longitude,
@@ -107,24 +170,39 @@ export default function CheckInPanel() {
       setSuccess(
         `Checked in at ${formatTime(result.record.checkInAt)} · ${statusLabel(result.record.status)}${late} · ${result.distanceM}m from campus${bound}${other}`
       )
-      await refresh()
+
+      setState((prev) => {
+        if (!prev) return prev
+        const next = applyRecordToState(prev, result.record, {
+          deviceBound: result.deviceBound ?? true,
+          thisDeviceMatches: result.otherDevice ? false : true,
+        })
+        setMyAttendanceCache(next)
+        return next
+      })
+      // Keep history in sync without another network wait
+      setHistory((prev) => {
+        const rest = prev.filter((h) => h.date !== result.record.date)
+        return [result.record, ...rest].slice(0, 7)
+      })
+      setHistoryLoaded(true)
+
+      // Background reconcile only — never blocks the punch UI
+      void softRefresh({ force: true, withHistory: false })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not check in.')
     } finally {
-      setActing(false)
+      setActingPhase('idle')
     }
   }
 
   const runCheckOut = async () => {
-    setActing(true)
+    setActingPhase('locating')
     setError(null)
     setSuccess(null)
     try {
-      const pos = await requestDeviceLocation({
-        enableHighAccuracy: true,
-        timeout: 15000,
-        maximumAge: 15000,
-      })
+      const pos = await requestAttendanceLocation()
+      setActingPhase('submitting')
       const result = await attendanceCheckOut({
         latitude: pos.coords.latitude,
         longitude: pos.coords.longitude,
@@ -140,15 +218,38 @@ export default function CheckInPanel() {
       setSuccess(
         `Checked out at ${outLabel}${early} · ${result.distanceM ?? 0}m from campus${other}. Have a good day!`
       )
-      await refresh()
+
+      setState((prev) => {
+        if (!prev) return prev
+        const next = applyRecordToState(prev, result.record, {
+          deviceBound: result.deviceBound ?? prev.deviceBound,
+          thisDeviceMatches: result.otherDevice ? false : prev.thisDeviceMatches,
+        })
+        setMyAttendanceCache(next)
+        return next
+      })
+      setHistory((prev) => {
+        const rest = prev.filter((h) => h.date !== result.record.date)
+        return [result.record, ...rest].slice(0, 7)
+      })
+      setHistoryLoaded(true)
+
+      void softRefresh({ force: true, withHistory: false })
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not check out.')
     } finally {
-      setActing(false)
+      setActingPhase('idle')
     }
   }
 
-  if (loading) {
+  const actionLabel =
+    actingPhase === 'locating'
+      ? 'Getting location…'
+      : actingPhase === 'submitting'
+        ? 'Saving…'
+        : null
+
+  if (loading && !state) {
     return (
       <div className="rounded-2xl border border-emerald-100 bg-white p-8 text-center shadow-sm">
         <Loader2 className="mx-auto h-8 w-8 animate-spin text-emerald-700" />
@@ -281,7 +382,7 @@ export default function CheckInPanel() {
                 ) : (
                   <LogIn className="h-5 w-5" />
                 )}
-                Check in
+                {actionLabel ?? 'Check in'}
               </button>
             )}
             {canCheckOut && (
@@ -296,11 +397,11 @@ export default function CheckInPanel() {
                 ) : (
                   <LogOut className="h-5 w-5" />
                 )}
-                Check out
+                {actionLabel ?? 'Check out'}
               </button>
             )}
             {!canCheckIn && !canCheckOut && (
-              <div className="inline-flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-xl bg-white/15 px-5 text-sm font-semibold text-center">
+              <div className="inline-flex min-h-[52px] flex-1 items-center justify-center gap-2 rounded-xl bg-white/15 px-5 text-center text-sm font-semibold">
                 {state.isWorkingDay === false ? (
                   <>
                     <ShieldAlert className="h-5 w-5 shrink-0" />
@@ -317,6 +418,19 @@ export default function CheckInPanel() {
               </div>
             )}
           </div>
+
+          {actingPhase === 'locating' && (
+            <p className="mt-3 flex items-center gap-2 text-xs font-medium text-emerald-50">
+              <Navigation className="h-3.5 w-3.5 animate-pulse" />
+              Getting location fast — stay still outdoors or near a window…
+            </p>
+          )}
+          {actingPhase === 'submitting' && (
+            <p className="mt-3 flex items-center gap-2 text-xs font-medium text-emerald-50">
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              Saving attendance…
+            </p>
+          )}
 
           {state.isWorkingDay === false ? (
             <p className="mt-4 flex items-start gap-2 text-xs text-emerald-100/90">
@@ -351,7 +465,13 @@ export default function CheckInPanel() {
         <h3 className="text-base font-semibold text-gray-900">Recent history</h3>
         <p className="mt-1 text-sm text-gray-500">Last 7 days · 12-hour Pakistan time</p>
         <div className="mt-4 space-y-2">
-          {history.length === 0 && (
+          {!historyLoaded && history.length === 0 && (
+            <div className="flex items-center justify-center gap-2 rounded-xl bg-gray-50 px-4 py-6 text-sm text-gray-500">
+              <Loader2 className="h-4 w-4 animate-spin" />
+              Loading history…
+            </div>
+          )}
+          {historyLoaded && history.length === 0 && (
             <p className="rounded-xl bg-gray-50 px-4 py-6 text-center text-sm text-gray-500">
               No attendance records yet.
             </p>

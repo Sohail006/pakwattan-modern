@@ -472,6 +472,42 @@ export async function getAttendanceReports(params: {
 
 export type AttendanceReportPayload = Awaited<ReturnType<typeof getAttendanceReports>>
 
+type WarmedLocation = {
+  position: GeolocationPosition
+  at: number
+}
+
+/** Last good browser fix — reused so check-in feels instant for staff. */
+let warmedLocation: WarmedLocation | null = null
+
+const WARM_MAX_AGE_MS = 45_000
+/** Good enough for typical campus radius (~120m). */
+const GOOD_ACCURACY_M = 100
+const ACCEPTABLE_ACCURACY_M = 150
+
+export function rememberDeviceLocation(position: GeolocationPosition) {
+  warmedLocation = { position, at: Date.now() }
+}
+
+function getWarmedLocation(maxAgeMs = WARM_MAX_AGE_MS): GeolocationPosition | null {
+  if (!warmedLocation) return null
+  if (Date.now() - warmedLocation.at > maxAgeMs) return null
+  return warmedLocation.position
+}
+
+function geolocationErrorMessage(err: GeolocationPositionError): string {
+  if (err.code === err.PERMISSION_DENIED) {
+    return 'Location permission is off. Turn on location for your browser, then try again.'
+  }
+  if (err.code === err.POSITION_UNAVAILABLE) {
+    return 'Could not read your location. Move outdoors or check GPS, then retry.'
+  }
+  if (err.code === err.TIMEOUT) {
+    return 'Location request timed out. Please try again.'
+  }
+  return 'Unable to get your location.'
+}
+
 /** Browser geolocation with clear user-facing errors */
 export function requestDeviceLocation(
   options?: PositionOptions
@@ -482,32 +518,118 @@ export function requestDeviceLocation(
       return
     }
     navigator.geolocation.getCurrentPosition(
-      resolve,
-      (err) => {
-        if (err.code === err.PERMISSION_DENIED) {
-          reject(
-            new Error(
-              'Location permission is off. Turn on location for your browser, then try again.'
-            )
-          )
-        } else if (err.code === err.POSITION_UNAVAILABLE) {
-          reject(
-            new Error(
-              'Could not read your location. Move outdoors or check GPS, then retry.'
-            )
-          )
-        } else if (err.code === err.TIMEOUT) {
-          reject(new Error('Location request timed out. Please try again.'))
-        } else {
-          reject(new Error('Unable to get your location.'))
-        }
+      (pos) => {
+        rememberDeviceLocation(pos)
+        resolve(pos)
       },
+      (err) => reject(new Error(geolocationErrorMessage(err))),
       {
-        enableHighAccuracy: true,
-        timeout: 20000,
-        maximumAge: 0,
+        // Default: allow a recent fix; attendance path escalates only when needed.
+        enableHighAccuracy: false,
+        timeout: 10000,
+        maximumAge: 30000,
         ...options,
       }
     )
   })
+}
+
+/**
+ * Fast path for staff punch:
+ * 1) reuse a warm fix if fresh + accurate (often instant)
+ * 2) race coarse + GPS — take the first fix accurate enough for campus geofence
+ */
+export async function requestAttendanceLocation(): Promise<GeolocationPosition> {
+  const warm = getWarmedLocation()
+  if (
+    warm &&
+    Number.isFinite(warm.coords.accuracy) &&
+    warm.coords.accuracy <= GOOD_ACCURACY_M
+  ) {
+    return warm
+  }
+
+  return new Promise<GeolocationPosition>((resolve, reject) => {
+    let settled = false
+    let pending = 2
+    let lastError: Error | null = null
+    let best: GeolocationPosition | null = warm
+
+    const consider = (pos: GeolocationPosition | null, err?: Error) => {
+      if (settled) return
+
+      if (pos) {
+        rememberDeviceLocation(pos)
+        if (
+          !best ||
+          (Number.isFinite(pos.coords.accuracy) &&
+            (!Number.isFinite(best.coords.accuracy) ||
+              pos.coords.accuracy < best.coords.accuracy))
+        ) {
+          best = pos
+        }
+        if (
+          Number.isFinite(pos.coords.accuracy) &&
+          pos.coords.accuracy <= ACCEPTABLE_ACCURACY_M
+        ) {
+          settled = true
+          resolve(pos)
+          return
+        }
+      } else if (err) {
+        lastError = err
+      }
+
+      pending -= 1
+      if (pending > 0) return
+
+      if (best) {
+        settled = true
+        resolve(best)
+        return
+      }
+      settled = true
+      reject(lastError ?? new Error('Unable to get your location.'))
+    }
+
+    requestDeviceLocation({
+      enableHighAccuracy: false,
+      timeout: 4000,
+      maximumAge: 45000,
+    })
+      .then((pos) => consider(pos))
+      .catch((e) =>
+        consider(null, e instanceof Error ? e : new Error('Unable to get your location.'))
+      )
+
+    requestDeviceLocation({
+      enableHighAccuracy: true,
+      timeout: 10000,
+      maximumAge: 10000,
+    })
+      .then((pos) => consider(pos))
+      .catch((e) =>
+        consider(null, e instanceof Error ? e : new Error('Unable to get your location.'))
+      )
+  })
+}
+
+/** Start resolving location while staff view the punch panel. */
+export function prewarmAttendanceLocation() {
+  if (typeof navigator === 'undefined' || !navigator.geolocation) return
+
+  // Coarse first (fast), then refine in background for the next tap
+  requestDeviceLocation({
+    enableHighAccuracy: false,
+    timeout: 8000,
+    maximumAge: 60000,
+  }).catch(() => {})
+
+  window.setTimeout(() => {
+    requestDeviceLocation({
+      enableHighAccuracy: true,
+      timeout: 12000,
+      maximumAge: 0,
+    }).catch(() => {})
+  }, 250)
 }

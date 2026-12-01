@@ -1,7 +1,11 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { getMyAttendanceToday } from '@/lib/api/attendance'
+import {
+  fetchMyAttendanceToday,
+  invalidateMyAttendanceCache,
+  peekMyAttendanceCache,
+} from '@/lib/attendance/myAttendanceCache'
 
 type EnrollmentState = {
   loading: boolean
@@ -10,61 +14,35 @@ type EnrollmentState = {
   error: boolean
 }
 
-type CacheEntry = {
-  enrolled: boolean
-  at: number
-}
-
-const CACHE_TTL_MS = 60_000
-let memoryCache: CacheEntry | null = null
-let inflight: Promise<boolean> | null = null
-
-async function fetchAssigned(): Promise<boolean> {
-  if (memoryCache && Date.now() - memoryCache.at < CACHE_TTL_MS) {
-    return memoryCache.enrolled
-  }
-  if (!inflight) {
-    inflight = getMyAttendanceToday()
-      .then((me) => {
-        const enrolled = Boolean(me?.assigned)
-        memoryCache = { enrolled, at: Date.now() }
-        return enrolled
-      })
-      .finally(() => {
-        inflight = null
-      })
-  }
-  return inflight
-}
-
-/** Invalidate after admin roster changes (optional). */
+/** Invalidate after admin roster changes or successful punch soft-refresh. */
 export function invalidateAttendanceEnrollmentCache() {
-  memoryCache = null
+  invalidateMyAttendanceCache()
 }
 
 /**
  * True when the signed-in user has an Active staff-attendance assignment.
- * Shares one in-flight /me request across Sidebar, Header, and dashboards.
+ * Shares one in-flight /me request (and payload cache) across Sidebar, Header, and dashboards.
  */
 export function useAttendanceEnrollment(): EnrollmentState {
-  const [loading, setLoading] = useState(!memoryCache)
-  const [enrolled, setEnrolled] = useState(memoryCache?.enrolled ?? false)
+  const cached = peekMyAttendanceCache()
+  const [loading, setLoading] = useState(!cached)
+  const [enrolled, setEnrolled] = useState(Boolean(cached?.assigned))
   const [error, setError] = useState(false)
 
   useEffect(() => {
     let cancelled = false
     ;(async () => {
       try {
-        const value = await fetchAssigned()
+        const me = await fetchMyAttendanceToday()
         if (!cancelled) {
-          setEnrolled(value)
+          setEnrolled(Boolean(me?.assigned))
           setError(false)
         }
       } catch {
         if (!cancelled) {
           setError(true)
-          // Keep last known enrolled if we had a cache; otherwise false
-          if (!memoryCache) setEnrolled(false)
+          const fallback = peekMyAttendanceCache()
+          if (!fallback) setEnrolled(false)
         }
       } finally {
         if (!cancelled) setLoading(false)

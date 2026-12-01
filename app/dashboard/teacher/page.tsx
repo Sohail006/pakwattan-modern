@@ -114,7 +114,11 @@ export default function TeacherDashboardPage() {
       </DashboardHero>
 
       {!enrollmentLoading && enrolled && (
-        <section aria-label="My attendance" className="space-y-3">
+        <section
+          id="my-attendance-punch"
+          aria-label="My attendance"
+          className="scroll-mt-24 space-y-3"
+        >
           <h2 className="font-josefin text-lg font-bold text-gray-900">My Attendance</h2>
           <div className="mx-auto max-w-3xl">
             <CheckInPanel />

@@ -75,7 +75,7 @@ export default function AttendanceHomeStrip() {
           <p className="mt-1 text-sm text-primary-100">
             {canManage
               ? 'Live status across campuses. Approve pending check-ins or open full board, reports, and settings.'
-              : 'Mark your own check-in and check-out from My Attendance.'}
+              : 'Check in below on this page — GPS punch is ready when you are on campus.'}
           </p>
         </div>
 
@@ -83,10 +83,18 @@ export default function AttendanceHomeStrip() {
           {!enrollmentLoading && enrolled && (
             <Link
               href="/dashboard/attendance?tab=me"
-              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white/15 px-3 py-2 text-sm font-semibold backdrop-blur transition hover:bg-white/25"
+              onClick={(e) => {
+                // Prefer the inline punch panel on this page when available
+                const el = document.getElementById('my-attendance-punch')
+                if (el) {
+                  e.preventDefault()
+                  el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }
+              }}
+              className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl bg-white px-3 py-2 text-sm font-semibold text-primary-900 transition hover:bg-primary-50"
             >
               <MapPin className="h-4 w-4" />
-              My Attendance
+              Punch now
             </Link>
           )}
           {canManage && (

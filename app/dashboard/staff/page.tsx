@@ -25,6 +25,7 @@ import { userHasAnyNormalizedRole } from '@/lib/roles'
 import DashboardHero from '@/components/dashboard/DashboardHero'
 import DashboardKpiGrid, { type DashboardKpi } from '@/components/dashboard/DashboardKpiGrid'
 import AttendanceHomeStrip from '@/components/attendance/AttendanceHomeStrip'
+import CheckInPanel from '@/components/attendance/CheckInPanel'
 import { useAttendanceEnrollment } from '@/lib/hooks/useAttendanceEnrollment'
 
 export default function StaffDashboardPage() {
@@ -178,6 +179,33 @@ export default function StaffDashboardPage() {
       )}
 
       <AttendanceHomeStrip />
+
+      {!enrollmentLoading && enrolled && (
+        <section
+          id="my-attendance-punch"
+          aria-label="My attendance"
+          className="scroll-mt-24 space-y-3"
+        >
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <h2 className="font-josefin text-lg font-bold text-gray-900">My Attendance</h2>
+              <p className="text-sm text-gray-600">
+                One-tap GPS check-in and check-out for your campus.
+              </p>
+            </div>
+            <Link
+              href="/dashboard/attendance?tab=me"
+              className="hidden text-sm font-semibold text-primary-700 hover:text-primary-800 sm:inline-flex sm:items-center sm:gap-1.5"
+            >
+              <ClipboardCheck className="h-4 w-4" />
+              Open full page
+            </Link>
+          </div>
+          <div className="mx-auto max-w-3xl">
+            <CheckInPanel />
+          </div>
+        </section>
+      )}
 
       {needsAttention.length > 0 && (
         <section aria-label="Needs attention" className="space-y-3">
