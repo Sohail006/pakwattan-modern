@@ -12,6 +12,7 @@ import {
   ChevronDown,
   Mail,
   Shield,
+  KeyRound,
 } from 'lucide-react'
 import { logout } from '@/lib/api/auth'
 import { pickDashboardPath, userHasAnyNormalizedRole } from '@/lib/roles'
@@ -214,6 +215,14 @@ export default function DashboardHeader({
                       <span className="truncate">My Attendance</span>
                     </Link>
                   )}
+                  <Link
+                    href="/dashboard/account"
+                    onClick={() => setIsUserMenuOpen(false)}
+                    className="flex min-h-[44px] items-center space-x-2 px-3 py-2 text-xs text-gray-700 transition-colors hover:bg-gray-50 sm:space-x-3 sm:px-4 sm:text-sm"
+                  >
+                    <KeyRound className="h-4 w-4 flex-shrink-0" />
+                    <span className="truncate">Change password</span>
+                  </Link>
                   <Link
                     href="/dashboard/notifications"
                     onClick={() => setIsUserMenuOpen(false)}

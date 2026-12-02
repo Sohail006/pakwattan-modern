@@ -133,6 +133,27 @@ export async function register(data: RegisterRequest): Promise<RegisterResponse>
 }
 
 /**
+ * Change password for the currently signed-in user
+ */
+export async function changeMyPassword(data: {
+  currentPassword: string
+  newPassword: string
+}): Promise<{ message: string }> {
+  try {
+    return await api.post<{ message: string }>('/api/auth/change-password', {
+      currentPassword: data.currentPassword,
+      newPassword: data.newPassword,
+    })
+  } catch (error) {
+    const apiError = error as ApiError
+    throw new Error(
+      apiError.message ||
+        'Unable to change password. Check your current password and try again.'
+    )
+  }
+}
+
+/**
  * Logout user (clear token)
  */
 export function logout(): void {
