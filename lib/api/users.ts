@@ -146,6 +146,25 @@ export async function deleteUser(userId: string): Promise<{ message: string }> {
 }
 
 /**
+ * Reset a user's password (Admin / Staff) when they forget it
+ */
+export async function resetUserPassword(
+  userId: string,
+  newPassword: string
+): Promise<{ message: string }> {
+  try {
+    return await api.post<{ message: string }>(`/api/users/${userId}/reset-password`, {
+      newPassword,
+    });
+  } catch (error) {
+    const apiError = error as ApiError;
+    throw new Error(
+      apiError.message || 'Unable to reset password. Please check the new password and try again.'
+    );
+  }
+}
+
+/**
  * Assign a role to a user (Admin only)
  */
 export async function assignRole(userId: string, role: string): Promise<{ message: string }> {

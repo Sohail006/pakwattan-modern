@@ -3,7 +3,7 @@
 import { useEffect, useState, useCallback, useRef } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { Users, CheckCircle, XCircle, Shield, Search, Filter, UserPlus, Edit, Trash2, Plus, X, Activity } from 'lucide-react'
+import { Users, CheckCircle, XCircle, Shield, Search, Filter, UserPlus, Edit, Trash2, Plus, X, Activity, KeyRound } from 'lucide-react'
 import { 
   getUsers, 
   activateUser, 
@@ -12,6 +12,7 @@ import {
   updateUser,
   assignRole,
   removeRole,
+  resetUserPassword,
   type User 
 } from '@/lib/api/users'
 import { canPerform } from '@/lib/api/auth'
@@ -27,6 +28,10 @@ export default function UsersManagementPage() {
   const [roleFilter, setRoleFilter] = useState<string>('all')
   const [actionLoading, setActionLoading] = useState<string | null>(null)
   const [editingUser, setEditingUser] = useState<User | null>(null)
+  const [passwordUser, setPasswordUser] = useState<User | null>(null)
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [showNewPassword, setShowNewPassword] = useState(false)
   const [showRoleAssignment, setShowRoleAssignment] = useState<string | null>(null)
   const [newRole, setNewRole] = useState('')
   const [confirmDialog, setConfirmDialog] = useState<{
@@ -162,6 +167,51 @@ export default function UsersManagementPage() {
 
   const handleEdit = (user: User) => {
     setEditingUser(user)
+  }
+
+  const openResetPassword = (user: User) => {
+    setPasswordUser(user)
+    setNewPassword('')
+    setConfirmPassword('')
+    setShowNewPassword(false)
+    setError(null)
+  }
+
+  const closeResetPassword = () => {
+    setPasswordUser(null)
+    setNewPassword('')
+    setConfirmPassword('')
+    setShowNewPassword(false)
+  }
+
+  const handleResetPassword = async () => {
+    if (!passwordUser) return
+    const pwd = newPassword.trim()
+    if (pwd.length < 6) {
+      setError('Password must be at least 6 characters.')
+      return
+    }
+    if (pwd !== confirmPassword.trim()) {
+      setError('New password and confirmation do not match.')
+      return
+    }
+
+    try {
+      setActionLoading(passwordUser.id)
+      setError(null)
+      const result = await resetUserPassword(passwordUser.id, pwd)
+      setSuccess(result.message || 'Password reset successfully')
+      closeResetPassword()
+      setTimeout(() => setSuccess(null), 4000)
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to reset password. Please check the new password and try again.'
+      )
+    } finally {
+      setActionLoading(null)
+    }
   }
 
   const handleSaveEdit = async (user: User) => {
@@ -479,6 +529,15 @@ export default function UsersManagementPage() {
                                     <Edit className="w-5 h-5" />
                                   </button>
                                 )}
+                                {canUpdateUsers && (
+                                  <button
+                                    onClick={() => openResetPassword(user)}
+                                    className="no-touch-target text-amber-600 hover:text-amber-700 p-2 rounded-lg hover:bg-amber-50 transition-colors"
+                                    title="Reset password"
+                                  >
+                                    <KeyRound className="w-5 h-5" />
+                                  </button>
+                                )}
                                 {canDeleteUsers && (
                                   <button
                                     onClick={() => handleDelete(user.id)}
@@ -597,6 +656,16 @@ export default function UsersManagementPage() {
                         Edit
                       </button>
                     )}
+                    {canUpdateUsers && (
+                      <button
+                        type="button"
+                        onClick={() => openResetPassword(user)}
+                        className="flex-1 min-w-[40%] inline-flex items-center justify-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs font-semibold text-amber-900 min-h-[44px]"
+                      >
+                        <KeyRound className="w-4 h-4" />
+                        Reset password
+                      </button>
+                    )}
                     {canAssignRoles && (
                       <button
                         type="button"
@@ -628,6 +697,96 @@ export default function UsersManagementPage() {
           ))}
         </div>
         </>
+      )}
+
+      {/* Reset Password Modal */}
+      {passwordUser && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full p-6">
+            <div className="flex items-center justify-between mb-4">
+              <div>
+                <h2 className="text-xl font-bold text-gray-900">Reset password</h2>
+                <p className="mt-1 text-sm text-gray-600">
+                  Set a new password for{' '}
+                  <span className="font-semibold text-gray-800">
+                    {passwordUser.firstName} {passwordUser.lastName}
+                  </span>
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={closeResetPassword}
+                className="p-2 rounded-lg hover:bg-gray-100 transition-colors"
+                aria-label="Close"
+              >
+                <X className="w-5 h-5 text-gray-600" />
+              </button>
+            </div>
+            <div className="space-y-4">
+              <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                Use this when the user forgot their password. They will need to sign in again with the
+                new password.
+              </p>
+              <div>
+                <label className="block text-sm font-semibold text-gray-700 mb-2" htmlFor="resetPwd">
+                  New password
+                </label>
+                <input
+                  id="resetPwd"
+                  type={showNewPassword ? 'text' : 'password'}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  autoComplete="new-password"
+                  placeholder="At least 6 characters"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                />
+              </div>
+              <div>
+                <label
+                  className="block text-sm font-semibold text-gray-700 mb-2"
+                  htmlFor="resetPwdConfirm"
+                >
+                  Confirm password
+                </label>
+                <input
+                  id="resetPwdConfirm"
+                  type={showNewPassword ? 'text' : 'password'}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  autoComplete="new-password"
+                  placeholder="Re-enter new password"
+                  className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+                />
+              </div>
+              <label className="flex items-center gap-2 text-sm text-gray-700">
+                <input
+                  type="checkbox"
+                  checked={showNewPassword}
+                  onChange={(e) => setShowNewPassword(e.target.checked)}
+                  className="h-4 w-4 text-primary-600 focus:ring-primary-500 border-gray-300 rounded"
+                />
+                Show passwords
+              </label>
+              <div className="flex items-center gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={handleResetPassword}
+                  disabled={actionLoading === passwordUser.id}
+                  className="flex-1 bg-amber-600 text-white py-2.5 px-4 rounded-lg font-semibold hover:bg-amber-700 transition-colors disabled:opacity-50 min-h-[44px]"
+                >
+                  {actionLoading === passwordUser.id ? 'Saving…' : 'Reset password'}
+                </button>
+                <button
+                  type="button"
+                  onClick={closeResetPassword}
+                  className="px-4 py-2.5 border border-gray-300 rounded-lg text-gray-700 font-semibold hover:bg-gray-50 transition-colors min-h-[44px]"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Edit User Modal */}
