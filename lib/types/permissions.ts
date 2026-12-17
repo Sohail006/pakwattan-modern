@@ -120,6 +120,13 @@ export const PERMISSIONS = {
   // Fees & Payments
   PAYMENTS_VIEW: 'payments.view',
   PAYMENTS_MANAGE: 'payments.manage',
+  FEES_VIEW: 'fees.view',
+  FEES_MANAGE: 'fees.manage',
+  FEES_COLLECT: 'fees.collect',
+
+  EXAMS_VIEW: 'exams.view',
+  EXAMS_MANAGE: 'exams.manage',
+  EXAMS_MARKS: 'exams.marks',
 
   // Pakians Faculty
   FACULTY_VIEW: 'faculty.view',
@@ -179,12 +186,18 @@ export const PERMISSIONS = {
   REPORTS_GENERATE: 'reports.generate',
   REPORTS_EXPORT: 'reports.export',
 
-  // Staff Attendance
+  // Staff Attendance (geo check-in — separate from student class attendance)
   ATTENDANCE_VIEW: 'attendance.view',
   ATTENDANCE_MARK: 'attendance.mark',
   ATTENDANCE_MANAGE: 'attendance.manage',
   ATTENDANCE_VERIFY: 'attendance.verify',
   ATTENDANCE_REPORTS: 'attendance.reports',
+
+  // Student class attendance (School IQ rules; campus-scoped)
+  STUDENT_ATTENDANCE_VIEW: 'student_attendance.view',
+  STUDENT_ATTENDANCE_MARK: 'student_attendance.mark',
+  STUDENT_ATTENDANCE_MANAGE: 'student_attendance.manage',
+  STUDENT_ATTENDANCE_REPORTS: 'student_attendance.reports',
   
   // Dashboard Access
   STAFF_DASHBOARD_ACCESS: 'dashboard.staff',
@@ -210,6 +223,8 @@ export const PERMISSION_CATEGORIES = {
   COURSES: 'Courses',
   SECTIONS: 'Sections',
   PAYMENTS: 'Payments',
+  STUDENT_FEES: 'Student Fees',
+  EXAMS: 'Exams',
   FACULTY: 'Pakians Faculty',
   TALENT_HUNT: 'Talent Hunt',
   CAMPUSES: 'Campuses',
@@ -223,5 +238,6 @@ export const PERMISSION_CATEGORIES = {
   ACTIVITY_LOGS: 'Activity Logs',
   REPORTS: 'Reports',
   ATTENDANCE: 'Staff Attendance',
+  STUDENT_ATTENDANCE: 'Student Attendance',
 } as const;
 

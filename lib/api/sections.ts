@@ -63,8 +63,7 @@ export async function createSection(data: CreateSectionRequest): Promise<Section
  */
 export async function updateSection(data: UpdateSectionRequest): Promise<void> {
   try {
-    const { id, ...updateData } = data;
-    await api.put<void>(`/api/sections/${id}`, updateData);
+    await api.put<void>(`/api/sections/${data.id}`, data);
   } catch (error) {
     const apiError = error as ApiError;
     throw new Error(apiError.message || 'Unable to update section information. Please check your input and try again.');

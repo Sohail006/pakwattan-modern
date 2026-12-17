@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { AlertCircle, BarChart3, ClipboardCheck, Loader2 } from 'lucide-react'
+import { AlertCircle, BarChart3, ClipboardCheck, KeyRound, Loader2 } from 'lucide-react'
 import { isAuthenticated, canPerform, getUserRoles } from '@/lib/api/auth'
 import { PERMISSIONS } from '@/lib/types/permissions'
 import { userHasAnyNormalizedRole } from '@/lib/roles'
@@ -74,7 +74,43 @@ function ReportsPageInner() {
           <ClipboardCheck className="h-4 w-4" />
           Attendance hub
         </Link>
+        <Link
+          href="/dashboard/reports/login-credentials"
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary-700 px-3.5 py-2 text-sm font-semibold text-white"
+        >
+          <KeyRound className="h-4 w-4" />
+          Login credentials
+        </Link>
       </DashboardHero>
+
+      <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <Link
+          href="/dashboard/reports/login-credentials"
+          className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm hover:border-primary-300"
+        >
+          <KeyRound className="mb-2 h-5 w-5 text-primary-700" />
+          <h2 className="font-semibold text-gray-900">Login credentials</h2>
+          <p className="mt-1 text-sm text-gray-600">
+            Preview / export usernames; Admin can reset passwords with audit trail.
+          </p>
+        </Link>
+        <Link
+          href="/dashboard/payments/reports"
+          className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm hover:border-primary-300"
+        >
+          <BarChart3 className="mb-2 h-5 w-5 text-primary-700" />
+          <h2 className="font-semibold text-gray-900">Fee reports</h2>
+          <p className="mt-1 text-sm text-gray-600">Outstanding balances and defaulters.</p>
+        </Link>
+        <Link
+          href="/dashboard/student-attendance/reports"
+          className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm hover:border-primary-300"
+        >
+          <ClipboardCheck className="mb-2 h-5 w-5 text-primary-700" />
+          <h2 className="font-semibold text-gray-900">Student attendance</h2>
+          <p className="mt-1 text-sm text-gray-600">Daily class summary report.</p>
+        </Link>
+      </section>
 
       {canAttendance ? (
         <section aria-label="Staff attendance reports" className="space-y-3">

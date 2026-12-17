@@ -81,8 +81,8 @@ export async function createSession(data: CreateSessionRequest): Promise<Session
  */
 export async function updateSession(data: UpdateSessionRequest): Promise<void> {
   try {
-    const { id, ...updateData } = data;
-    await api.put<void>(`/api/sessions/${id}`, updateData);
+    // Controllers require body.Id to match route id — do not strip id.
+    await api.put<void>(`/api/sessions/${data.id}`, data);
   } catch (error) {
     const apiError = error as ApiError;
     throw new Error(apiError.message || 'Unable to update session information. Please check your input and try again.');

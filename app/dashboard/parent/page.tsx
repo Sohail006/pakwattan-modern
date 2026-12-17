@@ -2,7 +2,17 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Users, Bell, Mail, Phone, User, ArrowUpRight, Info } from 'lucide-react'
+import {
+  Users,
+  Bell,
+  Mail,
+  Phone,
+  User,
+  ArrowUpRight,
+  Wallet,
+  BookOpenCheck,
+  ClipboardCheck,
+} from 'lucide-react'
 import { GuardianInfo, StudentBasicInfo, getCurrentUser } from '@/lib/api/auth'
 import DashboardHero from '@/components/dashboard/DashboardHero'
 import DashboardKpiGrid, { type DashboardKpi } from '@/components/dashboard/DashboardKpiGrid'
@@ -58,18 +68,44 @@ export default function ParentDashboardPage() {
     <div className="space-y-6">
       <DashboardHero
         title={`Welcome, ${parentName}`}
-        subtitle="Your children’s profiles are listed below. Exam grades and results will appear here when the school publishes them."
+        subtitle="Fees, published results, and attendance for your linked children."
       >
         <Link
-          href="/dashboard/notifications"
+          href="/dashboard/my-fees"
           className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary-700 px-3.5 py-2 text-sm font-semibold text-white"
         >
-          <Bell className="h-4 w-4" />
-          Notifications
+          <Wallet className="h-4 w-4" />
+          View fees
         </Link>
       </DashboardHero>
 
-      <DashboardKpiGrid items={kpis} columns="grid-cols-1 sm:grid-cols-2" />
+      <DashboardKpiGrid
+        items={[
+          ...kpis,
+          {
+            label: 'My fees',
+            value: 'Open',
+            href: '/dashboard/my-fees',
+            icon: <Wallet className="h-5 w-5" />,
+            hint: 'Challans & dues',
+          },
+          {
+            label: 'My results',
+            value: 'Open',
+            href: '/dashboard/my-results',
+            icon: <BookOpenCheck className="h-5 w-5" />,
+            hint: 'Published exam marks',
+          },
+          {
+            label: 'My attendance',
+            value: 'Open',
+            href: '/dashboard/my-attendance',
+            icon: <ClipboardCheck className="h-5 w-5" />,
+            hint: 'Monthly attendance',
+          },
+        ]}
+        columns="grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+      />
 
       {guardianInfo && (
         <section
@@ -155,19 +191,6 @@ export default function ParentDashboardPage() {
         )}
       </section>
 
-      <section
-        aria-label="Results"
-        className="flex gap-3 rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-sm text-amber-950"
-      >
-        <Info className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" />
-        <div>
-          <p className="font-semibold">Exam results</p>
-          <p className="mt-0.5 text-amber-900/80">
-            Grades and report cards are not published in the parent portal yet. When available, they
-            will show on this page next to each child — no extra menu required.
-          </p>
-        </div>
-      </section>
     </div>
   )
 }

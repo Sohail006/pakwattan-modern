@@ -27,6 +27,8 @@ import {
   X,
   ClipboardCheck,
   Inbox,
+  Wallet,
+  BookOpenCheck,
 } from 'lucide-react'
 import { SCHOOL_INFO } from '@/lib/constants'
 import { TALENT_HUNT_SEASON3_TITLE } from '@/lib/talent-hunt-season3-data'
@@ -74,6 +76,31 @@ export default function Sidebar({
     userHasAnyNormalizedRole(userRoles, 'admin', 'staff', 'managerialstaff')
   /** Personal check-in nav: only enrolled users. Managers always see the hub. */
   const showAttendanceNav = canManageAttendance || (!enrollmentLoading && enrolled)
+  const showStudentAttendanceNav =
+    canPerform(PERMISSIONS.STUDENT_ATTENDANCE_VIEW, [
+      'Admin',
+      'Staff',
+      'ManagerialStaff',
+      'Teacher',
+    ]) ||
+    canPerform(PERMISSIONS.STUDENT_ATTENDANCE_MARK, [
+      'Admin',
+      'Staff',
+      'ManagerialStaff',
+      'Teacher',
+    ]) ||
+    userHasAnyNormalizedRole(userRoles, 'admin', 'staff', 'managerialstaff', 'teacher')
+  const showFeesNav =
+    canPerform(PERMISSIONS.FEES_VIEW, ['Admin', 'Staff', 'ManagerialStaff']) ||
+    canPerform(PERMISSIONS.FEES_MANAGE, ['Admin', 'Staff', 'ManagerialStaff']) ||
+    canPerform(PERMISSIONS.PAYMENTS_VIEW, ['Admin', 'Staff', 'ManagerialStaff']) ||
+    canPerform(PERMISSIONS.PAYMENTS_MANAGE, ['Admin', 'Staff', 'ManagerialStaff']) ||
+    userHasAnyNormalizedRole(userRoles, 'admin', 'staff', 'managerialstaff')
+  const showExamsNav =
+    canPerform(PERMISSIONS.EXAMS_VIEW, ['Admin', 'Staff', 'ManagerialStaff', 'Teacher']) ||
+    canPerform(PERMISSIONS.EXAMS_MARKS, ['Admin', 'Staff', 'ManagerialStaff', 'Teacher']) ||
+    canPerform(PERMISSIONS.EXAMS_MANAGE, ['Admin', 'Staff', 'ManagerialStaff']) ||
+    userHasAnyNormalizedRole(userRoles, 'admin', 'staff', 'managerialstaff', 'teacher')
 
   const groups: MenuGroup[] = useMemo(
     () => [
@@ -86,6 +113,27 @@ export default function Sidebar({
             href: dashboardHref,
             icon: <LayoutDashboard className="w-5 h-5" />,
             roles: ['Admin', 'Staff', 'Teacher', 'Student', 'Parent', 'ManagerialStaff'],
+          },
+          {
+            name: 'My fees',
+            href: '/dashboard/my-fees',
+            icon: <Wallet className="w-5 h-5" />,
+            roles: ['Parent', 'Student'],
+            matchPrefix: '/dashboard/my-fees',
+          },
+          {
+            name: 'My results',
+            href: '/dashboard/my-results',
+            icon: <BookOpenCheck className="w-5 h-5" />,
+            roles: ['Parent', 'Student'],
+            matchPrefix: '/dashboard/my-results',
+          },
+          {
+            name: 'My attendance',
+            href: '/dashboard/my-attendance',
+            icon: <ClipboardCheck className="w-5 h-5" />,
+            roles: ['Parent', 'Student'],
+            matchPrefix: '/dashboard/my-attendance',
           },
         ],
       },
@@ -155,20 +203,83 @@ export default function Sidebar({
           },
         ],
       },
-      ...(showAttendanceNav
+      ...(showAttendanceNav || showStudentAttendanceNav
         ? [
             {
               id: 'attendance',
               label: 'Attendance',
               items: [
+                ...(showAttendanceNav
+                  ? [
+                      {
+                        name: canManageAttendance ? 'Staff attendance' : 'My Attendance',
+                        href: canManageAttendance
+                          ? '/dashboard/attendance'
+                          : '/dashboard/attendance?tab=me',
+                        icon: <ClipboardCheck className="w-5 h-5" />,
+                        roles: ['Admin', 'Staff', 'ManagerialStaff', 'Teacher'],
+                        matchPrefix: '/dashboard/attendance',
+                      } satisfies MenuItem,
+                    ]
+                  : []),
+                ...(showStudentAttendanceNav
+                  ? [
+                      {
+                        name: 'Student attendance',
+                        href: '/dashboard/student-attendance',
+                        icon: <GraduationCap className="w-5 h-5" />,
+                        roles: ['Admin', 'Staff', 'ManagerialStaff', 'Teacher'],
+                        matchPrefix: '/dashboard/student-attendance',
+                      } satisfies MenuItem,
+                      {
+                        name: 'Attendance report',
+                        href: '/dashboard/student-attendance/reports',
+                        icon: <BarChart3 className="w-5 h-5" />,
+                        roles: ['Admin', 'Staff', 'ManagerialStaff', 'Teacher'],
+                        matchPrefix: '/dashboard/student-attendance/reports',
+                      } satisfies MenuItem,
+                    ]
+                  : []),
+              ],
+            } satisfies MenuGroup,
+          ]
+        : []),
+      ...(showFeesNav
+        ? [
+            {
+              id: 'fees',
+              label: 'Fees',
+              items: [
                 {
-                  name: canManageAttendance ? 'Attendance hub' : 'My Attendance',
-                  href: canManageAttendance
-                    ? '/dashboard/attendance'
-                    : '/dashboard/attendance?tab=me',
-                  icon: <ClipboardCheck className="w-5 h-5" />,
+                  name: 'Student fees',
+                  href: '/dashboard/payments',
+                  icon: <Wallet className="w-5 h-5" />,
+                  roles: ['Admin', 'Staff', 'ManagerialStaff'],
+                  matchPrefix: '/dashboard/payments',
+                },
+                {
+                  name: 'Fee reports',
+                  href: '/dashboard/payments/reports',
+                  icon: <BarChart3 className="w-5 h-5" />,
+                  roles: ['Admin', 'Staff', 'ManagerialStaff'],
+                  matchPrefix: '/dashboard/payments/reports',
+                },
+              ],
+            } satisfies MenuGroup,
+          ]
+        : []),
+      ...(showExamsNav
+        ? [
+            {
+              id: 'exams',
+              label: 'Exams',
+              items: [
+                {
+                  name: 'Examinations',
+                  href: '/dashboard/exams',
+                  icon: <BookOpenCheck className="w-5 h-5" />,
                   roles: ['Admin', 'Staff', 'ManagerialStaff', 'Teacher'],
-                  matchPrefix: '/dashboard/attendance',
+                  matchPrefix: '/dashboard/exams',
                 },
               ],
             } satisfies MenuGroup,
@@ -178,6 +289,13 @@ export default function Sidebar({
         id: 'ops',
         label: 'School ops',
         items: [
+          {
+            name: 'Academic structure',
+            href: '/dashboard/academic-structure',
+            icon: <GraduationCap className="w-5 h-5" />,
+            roles: ['Admin', 'Staff', 'ManagerialStaff'],
+            matchPrefix: '/dashboard/academic-structure',
+          },
           {
             name: 'Admission Settings',
             href: '/dashboard/admission-settings',
@@ -237,6 +355,14 @@ export default function Sidebar({
             href: '/dashboard/reports',
             icon: <BarChart3 className="w-5 h-5" />,
             roles: ['Admin', 'Staff', 'ManagerialStaff'],
+            matchPrefix: '/dashboard/reports',
+          },
+          {
+            name: 'Login credentials',
+            href: '/dashboard/reports/login-credentials',
+            icon: <Shield className="w-5 h-5" />,
+            roles: ['Admin', 'Staff', 'ManagerialStaff'],
+            matchPrefix: '/dashboard/reports/login-credentials',
           },
           {
             name: 'Notifications',
@@ -255,6 +381,21 @@ export default function Sidebar({
             href: '/dashboard/settings',
             icon: <Settings className="w-5 h-5" />,
             roles: ['Admin', 'Staff', 'ManagerialStaff'],
+            matchPrefix: '/dashboard/settings',
+          },
+          {
+            name: 'Exam settings',
+            href: '/dashboard/settings/examination',
+            icon: <BookOpenCheck className="w-5 h-5" />,
+            roles: ['Admin', 'Staff', 'ManagerialStaff'],
+            matchPrefix: '/dashboard/settings/examination',
+          },
+          {
+            name: 'Attendance settings',
+            href: '/dashboard/settings/attendance',
+            icon: <ClipboardCheck className="w-5 h-5" />,
+            roles: ['Admin', 'Staff', 'ManagerialStaff'],
+            matchPrefix: '/dashboard/settings/attendance',
           },
           {
             name: 'Permissions',
@@ -265,7 +406,14 @@ export default function Sidebar({
         ],
       },
     ],
-    [dashboardHref, showAttendanceNav, canManageAttendance]
+    [
+      dashboardHref,
+      showAttendanceNav,
+      showStudentAttendanceNav,
+      showFeesNav,
+      showExamsNav,
+      canManageAttendance,
+    ]
   )
 
   const visibleGroups = useMemo(
@@ -319,12 +467,30 @@ export default function Sidebar({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only react to path changes
   }, [currentPath])
 
-  function isItemActive(item: MenuItem) {
-    if (item.href === dashboardHref) {
-      return currentPath === item.href
-    }
+  function pathMatchesItem(item: MenuItem) {
+    if (item.href === dashboardHref) return currentPath === item.href
     const prefix = item.matchPrefix || item.href
-    return currentPath === item.href || currentPath.startsWith(prefix + '/') || currentPath.startsWith(prefix + '?')
+    return (
+      currentPath === item.href ||
+      currentPath === prefix ||
+      currentPath.startsWith(prefix + '/') ||
+      currentPath.startsWith(prefix + '?')
+    )
+  }
+
+  function isItemActive(item: MenuItem) {
+    if (!pathMatchesItem(item)) return false
+    const prefix = item.matchPrefix || item.href
+    // Prefer the most specific (longest) matching nav item so /payments/reports
+    // highlights Fee reports instead of Student fees.
+    const allItems = groups.flatMap((g) => g.items)
+    const longerMatch = allItems.some((other) => {
+      if (other === item) return false
+      if (!pathMatchesItem(other)) return false
+      const otherPrefix = other.matchPrefix || other.href
+      return otherPrefix.length > prefix.length
+    })
+    return !longerMatch
   }
 
   function renderSidebarContent(mode: 'desktop' | 'mobile') {

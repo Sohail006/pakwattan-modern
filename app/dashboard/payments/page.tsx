@@ -1,16 +1,52 @@
 'use client'
 
-import { Construction } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
+import FeesHub from '@/components/fees/FeesHub'
+import { getCurrentUser, canPerform } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 
 export default function PaymentsPage() {
-  return (
-    <div className="flex items-center justify-center min-h-[60vh]">
-      <div className="text-center">
-        <Construction className="w-16 h-16 text-gray-400 mx-auto mb-4" />
-        <h1 className="text-2xl font-bold text-gray-900 mb-2">Fees & Payments</h1>
-        <p className="text-gray-600">This page is under construction and will be available soon.</p>
+  const router = useRouter()
+  const [ready, setReady] = useState(false)
+  const [allowed, setAllowed] = useState(false)
+
+  useEffect(() => {
+    const user = getCurrentUser()
+    if (!user) {
+      router.replace('/login')
+      return
+    }
+    const ok =
+      canPerform(PERMISSIONS.FEES_VIEW, ['Admin', 'Staff', 'ManagerialStaff']) ||
+      canPerform(PERMISSIONS.FEES_MANAGE, ['Admin', 'Staff', 'ManagerialStaff']) ||
+      canPerform(PERMISSIONS.PAYMENTS_VIEW, ['Admin', 'Staff', 'ManagerialStaff']) ||
+      canPerform(PERMISSIONS.PAYMENTS_MANAGE, ['Admin', 'Staff', 'ManagerialStaff'])
+    setAllowed(ok)
+    setReady(true)
+  }, [router])
+
+  if (!ready) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center text-sm text-gray-600">
+        Loading fees…
       </div>
+    )
+  }
+
+  if (!allowed) {
+    return (
+      <div className="mx-auto max-w-3xl px-4 py-10">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+          You do not have permission to manage student fees.
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+      <FeesHub />
     </div>
   )
 }
-

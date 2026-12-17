@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Users, BookOpen, MapPin, ArrowUpRight } from 'lucide-react'
+import { Users, BookOpen, MapPin, ArrowUpRight, ClipboardCheck, BookOpenCheck } from 'lucide-react'
 import { getCurrentUser } from '@/lib/api/auth'
 import { getCourses } from '@/lib/api/courses'
 import { getStudents } from '@/lib/api/students'
@@ -45,17 +45,17 @@ export default function TeacherDashboardPage() {
         ])
 
         const userIdStr = String(user.id)
-        const userIdNum = typeof user.id === 'string' ? parseInt(user.id, 10) : Number(user.id)
+        const userEmail = String(user.email ?? '').trim().toLowerCase()
 
         const myCourses = allCourses.filter((course: Course) => {
-          if (!isNaN(userIdNum) && course.teacherId === userIdNum) return true
-          if (course.teacher?.id) {
-            const tid =
-              typeof course.teacher.id === 'string'
-                ? parseInt(course.teacher.id, 10)
-                : Number(course.teacher.id)
-            if (!isNaN(tid) && tid === userIdNum) return true
-            if (String(course.teacher.id) === userIdStr) return true
+          // Prefer Teacher.UserId / Teacher.Email (Identity GUID ≠ Teacher.Id)
+          if (course.teacher?.userId && String(course.teacher.userId) === userIdStr) return true
+          if (
+            course.teacher?.email &&
+            userEmail &&
+            course.teacher.email.trim().toLowerCase() === userEmail
+          ) {
+            return true
           }
           return false
         })
@@ -128,7 +128,26 @@ export default function TeacherDashboardPage() {
 
       <section aria-label="Teaching overview" className="space-y-3">
         <h2 className="font-josefin text-lg font-bold text-gray-900">Teaching overview</h2>
-        <DashboardKpiGrid items={kpis} columns="grid-cols-1 sm:grid-cols-2" />
+        <DashboardKpiGrid
+          items={[
+            ...kpis,
+            {
+              label: 'Student attendance',
+              value: 'Mark',
+              href: '/dashboard/student-attendance',
+              icon: <ClipboardCheck className="h-5 w-5" />,
+              hint: 'Class roster',
+            },
+            {
+              label: 'Exams',
+              value: 'Marks',
+              href: '/dashboard/exams',
+              icon: <BookOpenCheck className="h-5 w-5" />,
+              hint: 'Enter paper marks',
+            },
+          ]}
+          columns="grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
+        />
       </section>
 
       <section aria-label="My classes" className="space-y-3">

@@ -18,6 +18,8 @@ export interface Course {
   teacher?: {
     id: number;
     name: string;
+    email?: string;
+    userId?: string | null;
   };
 }
 
@@ -80,8 +82,7 @@ export async function createCourse(data: CreateCourseRequest): Promise<Course> {
  */
 export async function updateCourse(data: UpdateCourseRequest): Promise<void> {
   try {
-    const { id, ...updateData } = data;
-    await api.put<void>(`/api/courses/${id}`, updateData);
+    await api.put<void>(`/api/courses/${data.id}`, data);
   } catch (error) {
     const apiError = error as ApiError;
     throw new Error(apiError.message || 'Unable to update course information. Please check your input and try again.');

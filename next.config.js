@@ -132,6 +132,38 @@ const nextConfig = {
           source: '/api/attendance/:path*',
           destination: `${apiBaseUrl}/api/attendance/:path*`,
         },
+        {
+          source: '/api/student-attendance',
+          destination: `${apiBaseUrl}/api/student-attendance`,
+        },
+        {
+          source: '/api/student-attendance/:path*',
+          destination: `${apiBaseUrl}/api/student-attendance/:path*`,
+        },
+        {
+          source: '/api/student-attendance-settings',
+          destination: `${apiBaseUrl}/api/student-attendance-settings`,
+        },
+        {
+          source: '/api/student-attendance-settings/:path*',
+          destination: `${apiBaseUrl}/api/student-attendance-settings/:path*`,
+        },
+        {
+          source: '/api/fees',
+          destination: `${apiBaseUrl}/api/fees`,
+        },
+        {
+          source: '/api/fees/:path*',
+          destination: `${apiBaseUrl}/api/fees/:path*`,
+        },
+        {
+          source: '/api/exams',
+          destination: `${apiBaseUrl}/api/exams`,
+        },
+        {
+          source: '/api/exams/:path*',
+          destination: `${apiBaseUrl}/api/exams/:path*`,
+        },
       ],
       afterFiles: [
         {

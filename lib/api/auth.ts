@@ -326,10 +326,18 @@ export function getUserPermissions(): string[] {
   
   try {
     const payload = JSON.parse(atob(token.split('.')[1]));
-    // Check multiple possible claim names for permissions
-    const permissions = payload.permissions || payload.perm || payload.permission || [];
-    if (Array.isArray(permissions)) {
-      return permissions.filter((p): p is string => typeof p === 'string');
+    // JWT may emit permissions as a comma-joined string and/or repeated "permission" claims.
+    const raw =
+      payload.permissions ??
+      payload.perm ??
+      payload.permission ??
+      payload['http://schemas.microsoft.com/ws/2008/06/identity/claims/permission'];
+
+    if (Array.isArray(raw)) {
+      return raw.filter((p): p is string => typeof p === 'string' && p.length > 0);
+    }
+    if (typeof raw === 'string' && raw.trim()) {
+      return raw.split(',').map((p) => p.trim()).filter(Boolean);
     }
     return [];
   } catch {

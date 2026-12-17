@@ -63,8 +63,7 @@ export async function createGrade(data: CreateGradeRequest): Promise<Grade> {
  */
 export async function updateGrade(data: UpdateGradeRequest): Promise<void> {
   try {
-    const { id, ...updateData } = data;
-    await api.put<void>(`/api/grades/${id}`, updateData);
+    await api.put<void>(`/api/grades/${data.id}`, data);
   } catch (error) {
     const apiError = error as ApiError;
     throw new Error(apiError.message || 'Unable to update grade information. Please check your input and try again.');

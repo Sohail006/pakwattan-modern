@@ -11,6 +11,9 @@ import {
   Mail,
   Briefcase,
   ClipboardCheck,
+  Wallet,
+  BookOpenCheck,
+  GraduationCap,
 } from 'lucide-react'
 import { getStudentsPaginated } from '@/lib/api/students'
 import { getJobApplicationsCount } from '@/lib/api/jobs'
@@ -152,6 +155,40 @@ export default function AdminDashboardPage() {
         </section>
       )}
 
+      <section aria-label="School modules" className="space-y-3">
+        <h2 className="font-josefin text-lg font-bold text-gray-900">School IQ modules</h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <Link
+            href="/dashboard/student-attendance"
+            className="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-900 shadow-sm hover:border-primary-300"
+          >
+            <GraduationCap className="mb-1 h-4 w-4 text-primary-700" />
+            Student attendance
+          </Link>
+          <Link
+            href="/dashboard/payments"
+            className="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-900 shadow-sm hover:border-primary-300"
+          >
+            <Wallet className="mb-1 h-4 w-4 text-primary-700" />
+            Student fees
+          </Link>
+          <Link
+            href="/dashboard/payments/reports"
+            className="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-900 shadow-sm hover:border-primary-300"
+          >
+            <ClipboardCheck className="mb-1 h-4 w-4 text-primary-700" />
+            Fee reports
+          </Link>
+          <Link
+            href="/dashboard/exams"
+            className="rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-semibold text-gray-900 shadow-sm hover:border-primary-300"
+          >
+            <BookOpenCheck className="mb-1 h-4 w-4 text-primary-700" />
+            Examinations
+          </Link>
+        </div>
+      </section>
+
       <section aria-label="School totals" className="space-y-3">
         <div className="flex items-end justify-between gap-3">
           <h2 className="font-josefin text-lg font-bold text-gray-900">At a glance</h2>
@@ -160,7 +197,7 @@ export default function AdminDashboardPage() {
             className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary-700 hover:text-primary-800"
           >
             <ClipboardCheck className="h-4 w-4" />
-            Attendance hub
+            Staff attendance
           </Link>
         </div>
         <DashboardKpiGrid items={kpis} />

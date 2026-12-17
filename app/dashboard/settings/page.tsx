@@ -5,8 +5,11 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import {
   AlertCircle,
+  BookOpenCheck,
   ClipboardCheck,
+  GraduationCap,
   Loader2,
+  Network,
   Shield,
   Sliders,
 } from 'lucide-react'
@@ -58,16 +61,34 @@ export default function SettingsPage() {
 
   const links = [
     {
-      href: '/dashboard/attendance?tab=settings',
+      href: '/dashboard/settings/attendance',
       title: 'Attendance settings',
-      description: 'Campuses, GPS radius, staff groups, roster, and academic calendar.',
+      description: 'Staff GPS attendance and student calendar (working days, holidays, exceptions).',
       icon: <ClipboardCheck className="h-5 w-5" />,
+    },
+    {
+      href: '/dashboard/settings/examination',
+      title: 'Examination settings',
+      description: 'Default pass %, grading scheme, and exam remark rules.',
+      icon: <BookOpenCheck className="h-5 w-5" />,
+    },
+    {
+      href: '/dashboard/academic-structure',
+      title: 'Academic structure',
+      description: 'Campuses, sessions, grades, sections, and courses.',
+      icon: <Network className="h-5 w-5" />,
     },
     {
       href: '/dashboard/admission-settings',
       title: 'Admission settings',
       description: 'Control admission windows and related school admission options.',
       icon: <Sliders className="h-5 w-5" />,
+    },
+    {
+      href: '/dashboard/student-attendance',
+      title: 'Student attendance settings',
+      description: 'Class teachers and student attendance calendar (Settings tab).',
+      icon: <GraduationCap className="h-5 w-5" />,
     },
     {
       href: '/dashboard/admin/permissions',
