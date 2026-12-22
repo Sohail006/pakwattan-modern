@@ -33,6 +33,25 @@ function isBlockedStatus(status?: string | null) {
   return status === 'Absent' || status === 'OnLeave' || status === 'Rejected'
 }
 
+function hhmmToMinutes(hhmm?: string | null) {
+  if (!hhmm) return null
+  const parts = hhmm.split(':')
+  if (parts.length < 2) return null
+  const h = Number(parts[0])
+  const m = Number(parts[1])
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return null
+  return h * 60 + m
+}
+
+/** Early checkout vs shift end using server Karachi minutes only. */
+function isEarlyCheckout(state: MyAttendanceToday | null) {
+  if (!state) return false
+  const end = state.effectiveShiftEnd || state.group?.shiftEnd
+  const endMins = hhmmToMinutes(end)
+  if (endMins == null || typeof state.serverMinutes !== 'number') return false
+  return state.serverMinutes < endMins
+}
+
 function applyRecordToState(
   prev: MyAttendanceToday,
   record: AttendanceRecord,
@@ -197,9 +216,31 @@ export default function CheckInPanel() {
   }
 
   const runCheckOut = async () => {
-    setActingPhase('locating')
     setError(null)
     setSuccess(null)
+    try {
+      // Refresh so early-leave warning uses server Karachi time, not the phone clock.
+      const latest = await fetchMyAttendanceToday({ force: true })
+      setState(latest)
+      setMyAttendanceCache(latest)
+      if (isEarlyCheckout(latest)) {
+        const end = latest.effectiveShiftEnd || latest.group?.shiftEnd
+        const nowLabel = formatTime(latest.serverTime || undefined)
+        const endLabel = formatTime(end || undefined)
+        const ok = window.confirm(
+          `You are checking out before shift end.\n\n` +
+            `Pakistan time now: ${nowLabel}\n` +
+            `Shift ends at: ${endLabel}\n\n` +
+            `Are you sure you want to check out early?`
+        )
+        if (!ok) return
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not confirm Pakistan time.')
+      return
+    }
+
+    setActingPhase('locating')
     try {
       const pos = await requestAttendanceLocation()
       setActingPhase('submitting')
@@ -309,6 +350,12 @@ export default function CheckInPanel() {
                 ? ` · grace ${state.group.graceMinutes}m`
                 : ''}
             </span>
+            {state.serverTime ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1">
+                <Clock3 className="h-3.5 w-3.5" />
+                Pakistan time {formatTime(state.serverTime)}
+              </span>
+            ) : null}
             {state.deviceBound ? (
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 ${
@@ -407,6 +454,11 @@ export default function CheckInPanel() {
                     <ShieldAlert className="h-5 w-5 shrink-0" />
                     <span>{state.offReason || 'Today is an off day — no check-in required'}</span>
                   </>
+                ) : state.checkInClosedReason && !today?.checkInAt ? (
+                  <>
+                    <ShieldAlert className="h-5 w-5 shrink-0" />
+                    <span>{state.checkInClosedReason}</span>
+                  </>
                 ) : (
                   <>
                     <CheckCircle2 className="h-5 w-5" />
@@ -444,7 +496,8 @@ export default function CheckInPanel() {
               {state.allowCheckInFromOtherCampuses
                 ? ' any registered campus geofence'
                 : ` your assigned campus radius (${state.campus?.radiusMeters ?? 120}m)`}
-              . Late / early times use minutes first, then hours.
+              . Punch times use Pakistan server time, not the phone clock. Check-in closes after
+              shift end. Checking out early asks for confirmation.
             </p>
           )}
         </div>

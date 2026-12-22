@@ -51,6 +51,10 @@ export interface StaffAssignment {
   userId: string
   userEmail?: string
   userName: string
+  /** Pakians Faculty login username */
+  loginUsername?: string | null
+  /** Pakians Faculty WhatsApp number */
+  whatsAppNumber?: string | null
   roles: string[]
   campusId: string
   groupId: string

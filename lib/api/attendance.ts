@@ -265,6 +265,12 @@ export async function getMyAttendanceToday() {
         thisDeviceMatches?: boolean | null
         isWorkingDay?: boolean
         offReason?: string | null
+        /** Server Asia/Karachi HH:mm — use this, not the phone clock */
+        serverTime?: string | null
+        serverMinutes?: number
+        timezone?: string | null
+        shiftEnded?: boolean
+        checkInClosedReason?: string | null
       }>
     >(`/api/attendance/me${q}`, h())
   )

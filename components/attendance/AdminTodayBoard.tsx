@@ -28,6 +28,8 @@ import {
 } from '@/lib/api/attendance'
 import { formatTime, statusClass, statusLabel } from './statusStyles'
 import { karachiToday } from '@/lib/attendance/pakistanDate'
+import { toWhatsAppHref } from '@/lib/contact-utils'
+import type { StaffAssignment } from '@/lib/attendance/types'
 
 type AdminTodayBoardProps = {
   /** When true, hide page chrome (used inside AttendanceHub tabs). */
@@ -35,6 +37,34 @@ type AdminTodayBoardProps = {
 }
 
 type BoardRow = Awaited<ReturnType<typeof getAttendanceBoard>>['rows'][number]
+
+function StaffIdentityLines({ assignment }: { assignment: StaffAssignment }) {
+  const username = assignment.loginUsername?.trim()
+  const wa = assignment.whatsAppNumber?.trim()
+  const waHref = toWhatsAppHref(wa)
+  return (
+    <>
+      {username ? (
+        <p className="text-xs font-medium text-primary-700">@{username}</p>
+      ) : null}
+      {wa ? (
+        waHref ? (
+          <a
+            href={waHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-xs font-medium text-emerald-700 hover:underline"
+            title={`WhatsApp ${assignment.userName}`}
+          >
+            WA: {wa}
+          </a>
+        ) : (
+          <p className="text-xs text-gray-500">WA: {wa}</p>
+        )
+      ) : null}
+    </>
+  )
+}
 
 /** `all` = no status filter; otherwise match `row.status`. */
 type StatusFilter = 'all' | 'Present' | 'Late' | 'Absent' | 'Off' | 'OnLeave' | 'PendingVerification'
@@ -535,7 +565,7 @@ function BoardDesktopRow({
     <tr className="align-top transition-colors hover:bg-slate-50/70">
       <td className="px-4 py-3">
         <p className="font-semibold text-gray-900">{row.assignment.userName}</p>
-        <p className="text-xs text-gray-500">{row.assignment.userEmail}</p>
+        <StaffIdentityLines assignment={row.assignment} />
       </td>
       <td className="px-4 py-3 text-gray-700">
         <p>{row.campus?.name}</p>
@@ -647,6 +677,7 @@ function BoardMobileCard({
       <div className="flex items-start justify-between gap-2">
         <div>
           <p className="font-semibold text-gray-900">{row.assignment.userName}</p>
+          <StaffIdentityLines assignment={row.assignment} />
           <p className="text-xs text-gray-500">
             {row.campus?.name} · {row.group?.name}
           </p>
