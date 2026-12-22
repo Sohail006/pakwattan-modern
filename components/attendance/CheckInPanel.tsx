@@ -25,7 +25,7 @@ import {
   setMyAttendanceCache,
   type MyAttendanceToday,
 } from '@/lib/attendance/myAttendanceCache'
-import { formatDate, formatTime, statusClass, statusLabel } from './statusStyles'
+import { formatDate, formatDurationMinutes, formatTime, statusClass, statusLabel } from './statusStyles'
 
 type ActingPhase = 'idle' | 'locating' | 'submitting'
 
@@ -43,13 +43,140 @@ function hhmmToMinutes(hhmm?: string | null) {
   return h * 60 + m
 }
 
-/** Early checkout vs shift end using server Karachi minutes only. */
+/** Early checkout vs shift end using server Karachi minutes only. Overnight shifts end next morning. */
 function isEarlyCheckout(state: MyAttendanceToday | null) {
   if (!state) return false
+  if (state.shiftEnded) return false
+  const start = state.effectiveShiftStart || state.group?.shiftStart
   const end = state.effectiveShiftEnd || state.group?.shiftEnd
+  const startMins = hhmmToMinutes(start)
   const endMins = hhmmToMinutes(end)
   if (endMins == null || typeof state.serverMinutes !== 'number') return false
-  return state.serverMinutes < endMins
+  const now = state.serverMinutes
+  if (startMins != null && endMins <= startMins) {
+    // e.g. 8:30 PM–2:32 AM: early until morning end
+    return now >= startMins || now < endMins
+  }
+  return now < endMins
+}
+
+function minutesUntilShiftEnd(state: MyAttendanceToday | null) {
+  if (!state || typeof state.serverMinutes !== 'number') return null
+  const start = state.effectiveShiftStart || state.group?.shiftStart
+  const end = state.effectiveShiftEnd || state.group?.shiftEnd
+  const startMins = hhmmToMinutes(start)
+  const endMins = hhmmToMinutes(end)
+  if (endMins == null) return null
+  const now = state.serverMinutes
+  if (startMins != null && endMins <= startMins) {
+    if (now >= startMins) return 24 * 60 - now + endMins
+    if (now < endMins) return endMins - now
+    return 0
+  }
+  return Math.max(0, endMins - now)
+}
+
+type EarlyCheckoutPrompt = {
+  nowLabel: string
+  endLabel: string
+  remainingLabel: string
+}
+
+function EarlyCheckoutDialog({
+  prompt,
+  onStay,
+  onConfirm,
+}: {
+  prompt: EarlyCheckoutPrompt
+  onStay: () => void
+  onConfirm: () => void
+}) {
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onStay()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onStay])
+
+  return (
+    <div
+      className="fixed inset-0 z-[80] flex items-end justify-center bg-emerald-950/55 p-0 backdrop-blur-sm sm:items-center sm:p-4"
+      onClick={onStay}
+      role="presentation"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="early-checkout-title"
+        aria-describedby="early-checkout-desc"
+        className="w-full max-w-md overflow-hidden rounded-t-3xl bg-white shadow-2xl sm:rounded-3xl"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-700 px-5 py-5 text-white sm:px-6">
+          <div className="flex items-start gap-3">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-amber-400 text-emerald-950 shadow-md">
+              <Clock3 className="h-5 w-5" />
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-100/90">
+                Early check-out
+              </p>
+              <h3 id="early-checkout-title" className="mt-1 text-xl font-bold tracking-tight">
+                Shift has not ended yet
+              </h3>
+            </div>
+          </div>
+        </div>
+
+        <div className="space-y-4 px-5 py-5 sm:px-6">
+          <p id="early-checkout-desc" className="text-sm leading-relaxed text-gray-600">
+            You are checking out before the scheduled shift end. Early leave will be recorded on
+            today&apos;s attendance.
+          </p>
+
+          <div className="grid grid-cols-2 gap-2">
+            <div className="rounded-2xl border border-emerald-100 bg-emerald-50/80 px-3 py-3">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800/80">
+                Pakistan time
+              </p>
+              <p className="mt-1 text-lg font-bold tabular-nums text-emerald-950">{prompt.nowLabel}</p>
+            </div>
+            <div className="rounded-2xl border border-amber-100 bg-amber-50 px-3 py-3">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800/80">
+                Shift ends
+              </p>
+              <p className="mt-1 text-lg font-bold tabular-nums text-amber-950">{prompt.endLabel}</p>
+            </div>
+          </div>
+
+          {prompt.remainingLabel ? (
+            <p className="rounded-xl bg-slate-50 px-3 py-2 text-center text-sm font-semibold text-slate-700">
+              {prompt.remainingLabel} remaining in this shift
+            </p>
+          ) : null}
+
+          <div className="flex flex-col-reverse gap-2 sm:flex-row">
+            <button
+              type="button"
+              onClick={onStay}
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center rounded-xl border border-gray-200 bg-white px-4 text-sm font-bold text-gray-800 transition hover:bg-gray-50"
+            >
+              Stay checked in
+            </button>
+            <button
+              type="button"
+              onClick={onConfirm}
+              className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2 rounded-xl bg-amber-400 px-4 text-sm font-bold text-emerald-950 shadow-sm transition hover:bg-amber-300"
+            >
+              <LogOut className="h-4 w-4" />
+              Check out anyway
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
 }
 
 function applyRecordToState(
@@ -80,6 +207,7 @@ export default function CheckInPanel() {
   const [history, setHistory] = useState<AttendanceRecord[]>([])
   const [historyLoaded, setHistoryLoaded] = useState(false)
   const [state, setState] = useState<MyAttendanceToday | null>(cached)
+  const [earlyCheckoutPrompt, setEarlyCheckoutPrompt] = useState<EarlyCheckoutPrompt | null>(null)
 
   const softRefresh = useCallback(async (opts?: { force?: boolean; withHistory?: boolean }) => {
     try {
@@ -219,27 +347,30 @@ export default function CheckInPanel() {
     setError(null)
     setSuccess(null)
     try {
-      // Refresh so early-leave warning uses server Karachi time, not the phone clock.
       const latest = await fetchMyAttendanceToday({ force: true })
       setState(latest)
       setMyAttendanceCache(latest)
       if (isEarlyCheckout(latest)) {
         const end = latest.effectiveShiftEnd || latest.group?.shiftEnd
-        const nowLabel = formatTime(latest.serverTime || undefined)
-        const endLabel = formatTime(end || undefined)
-        const ok = window.confirm(
-          `You are checking out before shift end.\n\n` +
-            `Pakistan time now: ${nowLabel}\n` +
-            `Shift ends at: ${endLabel}\n\n` +
-            `Are you sure you want to check out early?`
-        )
-        if (!ok) return
+        const remaining = minutesUntilShiftEnd(latest)
+        setEarlyCheckoutPrompt({
+          nowLabel: formatTime(latest.serverTime || undefined),
+          endLabel: formatTime(end || undefined),
+          remainingLabel: remaining && remaining > 0 ? formatDurationMinutes(remaining) : '',
+        })
+        return
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Could not confirm Pakistan time.')
       return
     }
 
+    await performCheckOut()
+  }
+
+  const performCheckOut = async () => {
+    setError(null)
+    setSuccess(null)
     setActingPhase('locating')
     try {
       const pos = await requestAttendanceLocation()
@@ -566,6 +697,17 @@ export default function CheckInPanel() {
           ))}
         </div>
       </section>
+
+      {earlyCheckoutPrompt ? (
+        <EarlyCheckoutDialog
+          prompt={earlyCheckoutPrompt}
+          onStay={() => setEarlyCheckoutPrompt(null)}
+          onConfirm={() => {
+            setEarlyCheckoutPrompt(null)
+            void performCheckOut()
+          }}
+        />
+      ) : null}
     </div>
   )
 }
