@@ -1,12 +1,44 @@
 'use client'
 
-import { useState } from 'react'
-import { Eye, EyeOff, Lock, User, Shield, AlertCircle, CheckCircle } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Eye, EyeOff, Lock, User, Shield, AlertCircle, CheckCircle, Info } from 'lucide-react'
 import Link from 'next/link'
 import Image from 'next/image'
 import FormField from '@/components/ui/FormField'
 import ITSupportContact from '@/components/shared/ITSupportContact'
+import { SESSION_ENDED_NOTICE } from '@/lib/api/auth'
 import { pickDashboardPath } from '@/lib/roles'
+
+function friendlyLoginError(raw: string) {
+  const message = raw.trim()
+  const lower = message.toLowerCase()
+
+  if (!message) {
+    return 'Sign in failed. Check your username and password, then try again.'
+  }
+  if (lower.includes('inactive')) {
+    return 'This account is inactive. Please contact the school office or IT support.'
+  }
+  if (lower.includes('locked')) {
+    return 'This account is locked after too many attempts. Wait a few minutes, then try again.'
+  }
+  if (
+    lower.includes('invalid username') ||
+    lower.includes('invalid email') ||
+    lower.includes('incorrect') ||
+    lower.includes('session ended') ||
+    lower.includes('session has expired')
+  ) {
+    return 'Username or password is incorrect. Check both and try again.'
+  }
+  if (lower.includes('unable to connect') || lower.includes('network') || lower.includes('failed to fetch')) {
+    return 'Cannot reach the server. Check your internet connection and try again.'
+  }
+  if (lower.includes('too many') || lower.includes('rate')) {
+    return 'Too many sign-in attempts. Please wait a minute and try again.'
+  }
+  return message
+}
 
 const inputBase =
   'w-full min-w-0 max-w-full pl-10 pr-4 py-3 text-base border rounded-xl focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent transition-all duration-200 min-h-[48px]'
@@ -15,19 +47,28 @@ const LoginForm = () => {
   const [formData, setFormData] = useState({
     email: '',
     password: '',
-    rememberMe: false,
   })
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [success, setSuccess] = useState(false)
+  const [sessionNotice, setSessionNotice] = useState<string | null>(null)
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search)
+    const stored = sessionStorage.getItem('pakwattan_auth_notice')
+    if (params.get('reason') === 'session' || stored) {
+      setSessionNotice(stored || SESSION_ENDED_NOTICE)
+      sessionStorage.removeItem('pakwattan_auth_notice')
+    }
+  }, [])
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value, type, checked } = e.target
+    const { name, value } = e.target
 
     setFormData((prev) => ({
       ...prev,
-      [name]: type === 'checkbox' ? checked : value,
+      [name]: value,
     }))
 
     if (errors[name]) {
@@ -69,15 +110,13 @@ const LoginForm = () => {
       })
 
       setSuccess(true)
-      setTimeout(() => {
-        window.location.href = pickDashboardPath(response.user.roles ?? [])
-      }, 1200)
+      window.location.href = pickDashboardPath(response.user.roles ?? [])
     } catch (error: unknown) {
       const message =
         error instanceof Error
           ? error.message
-          : 'Login failed. Please verify your username/email and password, then try again.'
-      setErrors({ general: message })
+          : 'Sign in failed. Check your username and password, then try again.'
+      setErrors({ general: friendlyLoginError(message) })
     } finally {
       setIsLoading(false)
     }
@@ -90,8 +129,8 @@ const LoginForm = () => {
           <div className="w-14 h-14 sm:w-20 sm:h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4 sm:mb-6">
             <CheckCircle className="w-8 h-8 sm:w-10 sm:h-10 text-green-600" />
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-3">Login Successful!</h2>
-          <p className="text-sm sm:text-base text-gray-600 mb-4">Redirecting to your dashboard...</p>
+          <h2 className="text-xl sm:text-2xl font-bold text-gray-900 mb-3">Signed in</h2>
+          <p className="text-sm sm:text-base text-gray-600 mb-4">Opening your workspace...</p>
           <div className="w-full bg-gray-200 rounded-full h-2">
             <div className="bg-green-600 h-2 rounded-full animate-pulse" style={{ width: '100%' }} />
           </div>
@@ -113,6 +152,13 @@ const LoginForm = () => {
               Sign in with your username or email and password
             </p>
           </div>
+
+          {sessionNotice && (
+            <div className="mb-4 sm:mb-6 p-3 sm:p-4 rounded-xl flex items-start gap-2 sm:gap-3 bg-amber-50 border border-amber-200">
+              <Info className="w-5 h-5 flex-shrink-0 mt-0.5 text-amber-700" />
+              <p className="text-sm text-amber-900 break-words">{sessionNotice}</p>
+            </div>
+          )}
 
           {errors.general && (
             <div className="mb-4 sm:mb-6 p-3 sm:p-4 rounded-xl flex items-start gap-2 sm:gap-3 bg-red-50 border border-red-200">
@@ -176,19 +222,7 @@ const LoginForm = () => {
               </div>
             </FormField>
 
-            <div className="flex flex-col xs:flex-row xs:items-center justify-between gap-3">
-              <label className="flex items-center touch-target min-h-[44px]">
-                <input
-                  type="checkbox"
-                  name="rememberMe"
-                  id="rememberMe"
-                  checked={formData.rememberMe}
-                  onChange={handleInputChange}
-                  className="h-4 w-4 text-primary-600 focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 border-gray-300 rounded transition-all duration-200"
-                  aria-label="Remember me"
-                />
-                <span className="ml-2 text-sm text-gray-700">Remember me</span>
-              </label>
+            <div className="flex justify-end">
               <Link
                 href="/forgot-password"
                 className="text-sm text-primary-600 hover:text-primary-700 font-medium touch-target min-h-[44px] inline-flex items-center"

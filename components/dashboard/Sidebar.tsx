@@ -33,7 +33,7 @@ import {
 import { SCHOOL_INFO } from '@/lib/constants'
 import { TALENT_HUNT_SEASON3_TITLE } from '@/lib/talent-hunt-season3-data'
 import { logout, canPerform } from '@/lib/api/auth'
-import { userHasMenuRole, pickDashboardPath, userHasAnyNormalizedRole } from '@/lib/roles'
+import { userHasMenuRole, pickDashboardPath, userHasAnyNormalizedRole, canViewAllStaffAttendance } from '@/lib/roles'
 import { PERMISSIONS } from '@/lib/types/permissions'
 import { useAttendanceEnrollment } from '@/lib/hooks/useAttendanceEnrollment'
 
@@ -70,10 +70,7 @@ export default function Sidebar({
 }: SidebarProps) {
   const dashboardHref = pickDashboardPath(userRoles)
   const { loading: enrollmentLoading, enrolled } = useAttendanceEnrollment()
-  const canManageAttendance =
-    canPerform(PERMISSIONS.ATTENDANCE_MANAGE, ['Admin', 'Staff', 'ManagerialStaff']) ||
-    canPerform(PERMISSIONS.ATTENDANCE_VERIFY, ['Admin', 'Staff', 'ManagerialStaff']) ||
-    userHasAnyNormalizedRole(userRoles, 'admin', 'staff', 'managerialstaff')
+  const canManageAttendance = canViewAllStaffAttendance(userRoles)
   /** Personal check-in nav: only enrolled users. Managers always see the hub. */
   const showAttendanceNav = canManageAttendance || (!enrollmentLoading && enrolled)
   const showStudentAttendanceNav =

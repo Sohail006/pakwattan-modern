@@ -13,9 +13,8 @@ import AdminTodayBoard from '@/components/attendance/AdminTodayBoard'
 import AttendanceReports from '@/components/attendance/AttendanceReports'
 import AttendanceSettingsPanel from '@/components/attendance/AttendanceSettingsPanel'
 import CheckInPanel from '@/components/attendance/CheckInPanel'
-import { canPerform, getUserRoles } from '@/lib/api/auth'
-import { PERMISSIONS } from '@/lib/types/permissions'
-import { userHasAnyNormalizedRole, pickDashboardPath } from '@/lib/roles'
+import { getUserRoles } from '@/lib/api/auth'
+import { canViewAllStaffAttendance, pickDashboardPath } from '@/lib/roles'
 import { useAttendanceEnrollment } from '@/lib/hooks/useAttendanceEnrollment'
 
 export type AttendanceTab = 'today' | 'me' | 'reports' | 'settings'
@@ -31,7 +30,7 @@ const TAB_META: Record<
   },
   me: {
     label: 'My Attendance',
-    description: 'GPS check-in and check-out for your assigned campus',
+    description: 'Your own check-in, check-out, and recent attendance',
     icon: <MapPin className="h-4 w-4" />,
   },
   reports: {
@@ -53,20 +52,8 @@ export default function AttendanceHub() {
   const roles = getUserRoles()
   const { loading: enrollmentLoading, enrolled } = useAttendanceEnrollment()
 
-  const canManage = useMemo(
-    () =>
-      canPerform(PERMISSIONS.ATTENDANCE_MANAGE, ['Admin', 'Staff', 'ManagerialStaff']) ||
-      canPerform(PERMISSIONS.ATTENDANCE_VERIFY, ['Admin', 'Staff', 'ManagerialStaff']) ||
-      userHasAnyNormalizedRole(roles, 'admin', 'staff', 'managerialstaff'),
-    [roles]
-  )
-
-  const canReports = useMemo(
-    () =>
-      canManage ||
-      canPerform(PERMISSIONS.ATTENDANCE_REPORTS, ['Admin', 'Staff', 'ManagerialStaff']),
-    [canManage]
-  )
+  const canManage = useMemo(() => canViewAllStaffAttendance(roles), [roles])
+  const canReports = canManage
 
   const availableTabs = useMemo(() => {
     const tabs: AttendanceTab[] = []
@@ -162,6 +149,7 @@ export default function AttendanceHub() {
           <p className="mt-1 max-w-2xl text-sm text-gray-600">{meta.description}</p>
         </div>
 
+        {availableTabs.length > 1 && (
         <nav
           className="relative mt-5 flex gap-1 overflow-x-auto rounded-xl bg-white/80 p-1 shadow-sm ring-1 ring-gray-200/80"
           aria-label="Attendance sections"
@@ -187,6 +175,7 @@ export default function AttendanceHub() {
             )
           })}
         </nav>
+        )}
       </header>
 
       {tab === 'today' && canManage && <AdminTodayBoard embedded />}

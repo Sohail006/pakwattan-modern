@@ -4,19 +4,15 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ClipboardCheck, Loader2, MapPin, BarChart3, Settings2 } from 'lucide-react'
 import { getAttendanceBoard } from '@/lib/api/attendance'
-import { canPerform, getUserRoles } from '@/lib/api/auth'
-import { PERMISSIONS } from '@/lib/types/permissions'
-import { userHasAnyNormalizedRole } from '@/lib/roles'
+import { getUserRoles } from '@/lib/api/auth'
+import { canViewAllStaffAttendance } from '@/lib/roles'
 import { useAttendanceEnrollment } from '@/lib/hooks/useAttendanceEnrollment'
 
 /** Compact attendance snapshot for role home dashboards — no full board. */
 export default function AttendanceHomeStrip() {
   const roles = getUserRoles()
   const { loading: enrollmentLoading, enrolled } = useAttendanceEnrollment()
-  const canManage =
-    canPerform(PERMISSIONS.ATTENDANCE_MANAGE, ['Admin', 'Staff', 'ManagerialStaff']) ||
-    canPerform(PERMISSIONS.ATTENDANCE_VERIFY, ['Admin', 'Staff', 'ManagerialStaff']) ||
-    userHasAnyNormalizedRole(roles, 'admin', 'staff', 'managerialstaff')
+  const canManage = canViewAllStaffAttendance(roles)
 
   const [loading, setLoading] = useState(canManage)
   const [error, setError] = useState<string | null>(null)

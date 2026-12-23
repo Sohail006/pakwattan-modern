@@ -623,12 +623,7 @@ export default function CheckInPanel() {
           ) : (
             <p className="mt-4 flex items-start gap-2 text-xs text-emerald-100/90">
               <Navigation className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              Check-in and check-out require GPS inside
-              {state.allowCheckInFromOtherCampuses
-                ? ' any registered campus geofence'
-                : ` your assigned campus radius (${state.campus?.radiusMeters ?? 120}m)`}
-              . Punch times use Pakistan server time, not the phone clock. Check-in closes after
-              shift end. Checking out early asks for confirmation.
+              Stay inside your campus area to check in or out. Times are saved in Pakistan time.
             </p>
           )}
         </div>

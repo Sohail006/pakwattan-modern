@@ -2,12 +2,10 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { Users, BookOpen, MapPin, ArrowUpRight, ClipboardCheck, BookOpenCheck } from 'lucide-react'
+import { BookOpen, MapPin, ArrowUpRight, ClipboardCheck, BookOpenCheck } from 'lucide-react'
 import { getCurrentUser } from '@/lib/api/auth'
 import { getCourses } from '@/lib/api/courses'
-import { getStudents } from '@/lib/api/students'
 import type { Course } from '@/lib/api/courses'
-import type { Student } from '@/lib/api/students'
 import CheckInPanel from '@/components/attendance/CheckInPanel'
 import DashboardHero from '@/components/dashboard/DashboardHero'
 import DashboardKpiGrid, { type DashboardKpi } from '@/components/dashboard/DashboardKpiGrid'
@@ -18,10 +16,8 @@ export default function TeacherDashboardPage() {
   const [loading, setLoading] = useState(true)
   const [userName, setUserName] = useState('Teacher')
   const [courses, setCourses] = useState<Course[]>([])
-  const [studentCount, setStudentCount] = useState(0)
   const [kpis, setKpis] = useState<DashboardKpi[]>([
     { label: 'My classes', value: 0, href: '/dashboard/students', icon: <BookOpen className="h-5 w-5" />, loading: true },
-    { label: 'My students', value: 0, href: '/dashboard/students', icon: <Users className="h-5 w-5" />, loading: true },
   ])
 
   useEffect(() => {
@@ -39,16 +35,12 @@ export default function TeacherDashboardPage() {
         const email = String(user.email ?? '').trim()
         setUserName([first, last].filter(Boolean).join(' ') || email || 'Teacher')
 
-        const [allCourses, students] = await Promise.all([
-          getCourses(undefined, true),
-          getStudents(),
-        ])
+        const allCourses = await getCourses(undefined, true)
 
         const userIdStr = String(user.id)
         const userEmail = String(user.email ?? '').trim().toLowerCase()
 
         const myCourses = allCourses.filter((course: Course) => {
-          // Prefer Teacher.UserId / Teacher.Email (Identity GUID ≠ Teacher.Id)
           if (course.teacher?.userId && String(course.teacher.userId) === userIdStr) return true
           if (
             course.teacher?.email &&
@@ -60,25 +52,14 @@ export default function TeacherDashboardPage() {
           return false
         })
 
-        const myGradeIds = new Set(myCourses.map((c) => c.gradeId))
-        const myStudents = students.filter((s: Student) => myGradeIds.has(s.gradeId))
-
         setCourses(myCourses)
-        setStudentCount(myStudents.length)
         setKpis([
           {
             label: 'My classes',
             value: myCourses.length,
             href: '/dashboard/students',
             icon: <BookOpen className="h-5 w-5" />,
-            hint: 'Active courses assigned to you',
-          },
-          {
-            label: 'My students',
-            value: myStudents.length,
-            href: '/dashboard/students',
-            icon: <Users className="h-5 w-5" />,
-            hint: 'Students in your grades',
+            hint: 'Open your class list',
           },
         ])
       } catch (error) {
@@ -146,7 +127,7 @@ export default function TeacherDashboardPage() {
               hint: 'Enter paper marks',
             },
           ]}
-          columns="grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
+          columns="grid-cols-1 sm:grid-cols-3"
         />
       </section>
 
@@ -193,11 +174,6 @@ export default function TeacherDashboardPage() {
           </div>
         )}
 
-        {!loading && studentCount > 0 && (
-          <p className="text-sm text-gray-600">
-            {studentCount.toLocaleString()} student{studentCount === 1 ? '' : 's'} across your classes.
-          </p>
-        )}
       </section>
     </div>
   )

@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { AlertCircle, BarChart3, ClipboardCheck, KeyRound, Loader2 } from 'lucide-react'
 import { isAuthenticated, canPerform, getUserRoles } from '@/lib/api/auth'
 import { PERMISSIONS } from '@/lib/types/permissions'
-import { userHasAnyNormalizedRole } from '@/lib/roles'
+import { canViewAllStaffAttendance, userHasAnyNormalizedRole } from '@/lib/roles'
 import AttendanceReports from '@/components/attendance/AttendanceReports'
 import DashboardHero from '@/components/dashboard/DashboardHero'
 
@@ -33,10 +33,7 @@ function ReportsPageInner() {
       return
     }
 
-    const attendanceOk =
-      canPerform(PERMISSIONS.ATTENDANCE_REPORTS, ['Admin', 'Staff', 'ManagerialStaff']) ||
-      canPerform(PERMISSIONS.ATTENDANCE_MANAGE, ['Admin', 'Staff', 'ManagerialStaff']) ||
-      userHasAnyNormalizedRole(roles, 'admin', 'staff', 'managerialstaff')
+    const attendanceOk = canViewAllStaffAttendance(roles)
 
     setCanAttendance(attendanceOk)
     setCheckingAuth(false)

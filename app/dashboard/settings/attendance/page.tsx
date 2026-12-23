@@ -4,8 +4,9 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ClipboardCheck, GraduationCap, Loader2 } from 'lucide-react'
-import { getCurrentUser, canPerform } from '@/lib/api/auth'
+import { getCurrentUser, canPerform, getUserRoles } from '@/lib/api/auth'
 import { PERMISSIONS } from '@/lib/types/permissions'
+import { canViewAllStaffAttendance } from '@/lib/roles'
 import DashboardHero from '@/components/dashboard/DashboardHero'
 
 export default function AttendanceSettingsHubPage() {
@@ -28,9 +29,7 @@ export default function AttendanceSettingsHubPage() {
     )
   }
 
-  const canStaff =
-    canPerform(PERMISSIONS.ATTENDANCE_MANAGE, ['Admin', 'Staff', 'ManagerialStaff']) ||
-    canPerform(PERMISSIONS.SETTINGS_MANAGE, ['Admin', 'Staff'])
+  const canStaff = canViewAllStaffAttendance(getUserRoles())
   const canStudent =
     canPerform(PERMISSIONS.STUDENT_ATTENDANCE_MANAGE, ['Admin', 'Staff', 'ManagerialStaff']) ||
     canPerform(PERMISSIONS.SETTINGS_MANAGE, ['Admin', 'Staff'])

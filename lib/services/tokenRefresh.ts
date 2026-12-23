@@ -2,7 +2,7 @@
 // Handles automatic token refresh with proactive and reactive strategies
 
 import { api } from '../api/client';
-import { refreshToken as refreshTokenApi, logout } from '../api/auth';
+import { refreshToken as refreshTokenApi, redirectToLoginAfterSessionEnd } from '../api/auth';
 
 interface QueuedRequest {
   resolve: (value: unknown) => void;
@@ -147,13 +147,7 @@ class TokenRefreshService {
         return; // No refresh token available
       }
 
-      // Show subtle notification for proactive refresh
-      this.showNotification(
-        'Refreshing your session...',
-        'info'
-      );
-
-      this.refreshPromise = this.performRefresh(refreshToken, true);
+      this.refreshPromise = this.performRefresh(refreshToken, false);
       await this.refreshPromise;
     } catch (error) {
       console.error('Silent token refresh failed:', error);
@@ -267,12 +261,6 @@ class TokenRefreshService {
         throw new Error('No refresh token available');
       }
 
-      // Show notification for reactive refresh
-      this.showNotification(
-        'Session expired. Refreshing...',
-        'info'
-      );
-
       this.refreshPromise = this.performRefresh(refreshToken, false);
       await this.refreshPromise;
 
@@ -294,16 +282,7 @@ class TokenRefreshService {
   private handleRefreshFailure(): void {
     if (typeof window === 'undefined') return;
 
-    // Show notification
-    this.showNotification(
-      'Your session has expired. Redirecting to login...',
-      'error'
-    );
-
-    // Logout and redirect after a delay
-    setTimeout(() => {
-      logout();
-    }, 2000);
+    redirectToLoginAfterSessionEnd();
   }
 
   /**

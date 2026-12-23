@@ -56,10 +56,22 @@ class ApiClient {
     }
   }
 
+  /** Login, register, and refresh must keep their own 401 messages. */
+  private isAuthHandshake(endpoint: string): boolean {
+    return /\/api\/auth\/(login|register|refresh)(?:\?|$)/i.test(endpoint);
+  }
+
+  /** Public pages should not send a stale token that can trigger a false session expiry. */
+  private shouldAttachAuth(endpoint: string): boolean {
+    if (this.isAuthHandshake(endpoint)) return false;
+    if (/\/public(?:\?|$)/i.test(endpoint)) return false;
+    return true;
+  }
+
   /**
    * Get default headers with authentication
    */
-  private getHeaders(customHeaders?: HeadersInit): HeadersInit {
+  private getHeaders(customHeaders?: HeadersInit, endpoint = ''): HeadersInit {
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
     };
@@ -80,7 +92,7 @@ class ApiClient {
     }
 
     const token = this.getAuthToken();
-    if (token) {
+    if (token && this.shouldAttachAuth(endpoint)) {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
@@ -90,7 +102,11 @@ class ApiClient {
   /**
    * Handle API response with automatic token refresh on 401
    */
-  private async handleResponse<T>(response: Response, retryFn?: () => Promise<Response>): Promise<T> {
+  private async handleResponse<T>(
+    response: Response,
+    retryFn?: () => Promise<Response>,
+    endpoint = ''
+  ): Promise<T> {
     const contentType = response.headers.get('content-type');
     const isJson = contentType?.includes('application/json');
     
@@ -145,22 +161,25 @@ class ApiClient {
     }
 
     if (!response.ok) {
-      // Handle 401 Unauthorized - attempt token refresh
-      if (response.status === 401 && retryFn) {
+      // Login/refresh 401s are credential or token problems, not an expired signed-in session.
+      const canRefreshSession =
+        response.status === 401 &&
+        Boolean(retryFn) &&
+        !this.isAuthHandshake(endpoint) &&
+        Boolean(this.getAuthToken());
+
+      if (canRefreshSession && retryFn) {
         try {
-          // Import token refresh service dynamically to avoid circular dependency
           const { tokenRefreshService } = await import('../services/tokenRefresh');
-          
-          // Attempt to refresh token and retry request
+
           return await tokenRefreshService.handle401Error(async () => {
             const retryResponse = await retryFn();
-            return this.handleResponse<T>(retryResponse);
+            return this.handleResponse<T>(retryResponse, undefined, endpoint);
           });
         } catch {
-          // Refresh failed - show error and let it propagate
           const body = data as { message?: string; error?: string; errors?: Record<string, string[]> };
           const error: ApiError = {
-            message: body?.message || body?.error || 'Your session has expired. Please sign in again to continue.',
+            message: body?.message || body?.error || 'Your session ended. Please sign in again.',
             statusCode: response.status,
             errors: body?.errors,
           };
@@ -190,7 +209,7 @@ class ApiClient {
         errorMessage = response.status === 400 
           ? 'The request was invalid. Please review your input and try again.'
           : response.status === 401
-          ? 'Your session has expired. Please sign in again to continue.'
+          ? 'Please sign in to continue.'
           : response.status === 403
           ? 'You do not have permission to perform this action. Please contact an administrator if you believe this is an error.'
           : response.status === 404
@@ -224,15 +243,15 @@ class ApiClient {
     try {
       const response = await fetch(`${this.baseUrl}${endpoint}`, {
         method: 'GET',
-        headers: this.getHeaders(customHeaders),
+        headers: this.getHeaders(customHeaders, endpoint),
       });
 
       const retryFn = () => fetch(`${this.baseUrl}${endpoint}`, {
         method: 'GET',
-        headers: this.getHeaders(customHeaders),
+        headers: this.getHeaders(customHeaders, endpoint),
       });
 
-      return this.handleResponse<T>(response, retryFn);
+      return this.handleResponse<T>(response, retryFn, endpoint);
     } catch (error) {
       // Handle network errors (fetch failures, CORS, etc.)
       if (error instanceof TypeError) {
@@ -273,17 +292,17 @@ class ApiClient {
       const body = data ? JSON.stringify(data) : undefined;
       const response = await fetch(`${this.baseUrl}${endpoint}`, {
         method: 'POST',
-        headers: this.getHeaders(customHeaders),
+        headers: this.getHeaders(customHeaders, endpoint),
         body,
       });
 
       const retryFn = () => fetch(`${this.baseUrl}${endpoint}`, {
         method: 'POST',
-        headers: this.getHeaders(customHeaders),
+        headers: this.getHeaders(customHeaders, endpoint),
         body,
       });
 
-      return this.handleResponse<T>(response, retryFn);
+      return this.handleResponse<T>(response, retryFn, endpoint);
     } catch (error) {
       // Handle network errors (fetch failures, CORS, etc.)
       if (error instanceof TypeError) {
@@ -324,17 +343,17 @@ class ApiClient {
       const body = data ? JSON.stringify(data) : undefined;
       const response = await fetch(`${this.baseUrl}${endpoint}`, {
         method: 'PUT',
-        headers: this.getHeaders(customHeaders),
+        headers: this.getHeaders(customHeaders, endpoint),
         body,
       });
 
       const retryFn = () => fetch(`${this.baseUrl}${endpoint}`, {
         method: 'PUT',
-        headers: this.getHeaders(customHeaders),
+        headers: this.getHeaders(customHeaders, endpoint),
         body,
       });
 
-      return this.handleResponse<T>(response, retryFn);
+      return this.handleResponse<T>(response, retryFn, endpoint);
     } catch (error) {
       // Handle network errors (fetch failures, CORS, etc.)
       if (error instanceof TypeError) {
@@ -368,15 +387,15 @@ class ApiClient {
     try {
       const response = await fetch(`${this.baseUrl}${endpoint}`, {
         method: 'DELETE',
-        headers: this.getHeaders(customHeaders),
+        headers: this.getHeaders(customHeaders, endpoint),
       });
 
       const retryFn = () => fetch(`${this.baseUrl}${endpoint}`, {
         method: 'DELETE',
-        headers: this.getHeaders(customHeaders),
+        headers: this.getHeaders(customHeaders, endpoint),
       });
 
-      return this.handleResponse<T>(response, retryFn);
+      return this.handleResponse<T>(response, retryFn, endpoint);
     } catch (error) {
       // Handle network errors (fetch failures, CORS, etc.)
       if (error instanceof TypeError) {
@@ -411,7 +430,7 @@ class ApiClient {
     
     // Don't set Content-Type for FormData - browser will set it with boundary
     const token = this.getAuthToken();
-    if (token) {
+    if (token && this.shouldAttachAuth(endpoint)) {
       headers['Authorization'] = `Bearer ${token}`;
     }
 
@@ -443,7 +462,7 @@ class ApiClient {
         body: formData,
       });
 
-      return this.handleResponse<T>(response, retryFn);
+      return this.handleResponse<T>(response, retryFn, endpoint);
     } catch (error) {
       // Handle network errors (fetch failures, CORS, etc.)
       if (error instanceof TypeError) {

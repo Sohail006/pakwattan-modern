@@ -164,7 +164,7 @@ export default function StaffDashboardPage() {
     <div className="space-y-6">
       <DashboardHero
         title="Staff workspace"
-        subtitle="Check in, review today’s attendance, and clear admissions work from one screen."
+        subtitle="Check in first, then open the task you need."
         onRefresh={() => loadKpis(true)}
         refreshing={refreshing}
       />
@@ -179,6 +179,31 @@ export default function StaffDashboardPage() {
             </button>
           </div>
         </div>
+      )}
+
+      {!enrollmentLoading && enrolled && (
+        <section
+          id="my-attendance-punch"
+          aria-label="My attendance"
+          className="scroll-mt-24 space-y-3"
+        >
+          <div className="flex items-end justify-between gap-3">
+            <div>
+              <h2 className="font-josefin text-lg font-bold text-gray-900">My Attendance</h2>
+              <p className="text-sm text-gray-600">Tap once to check in or check out.</p>
+            </div>
+            <Link
+              href="/dashboard/attendance?tab=me"
+              className="hidden text-sm font-semibold text-primary-700 hover:text-primary-800 sm:inline-flex sm:items-center sm:gap-1.5"
+            >
+              <ClipboardCheck className="h-4 w-4" />
+              Open full page
+            </Link>
+          </div>
+          <div className="mx-auto max-w-3xl">
+            <CheckInPanel />
+          </div>
+        </section>
       )}
 
       <AttendanceHomeStrip />
@@ -216,33 +241,6 @@ export default function StaffDashboardPage() {
           </Link>
         </div>
       </section>
-
-      {!enrollmentLoading && enrolled && (
-        <section
-          id="my-attendance-punch"
-          aria-label="My attendance"
-          className="scroll-mt-24 space-y-3"
-        >
-          <div className="flex items-end justify-between gap-3">
-            <div>
-              <h2 className="font-josefin text-lg font-bold text-gray-900">My Attendance</h2>
-              <p className="text-sm text-gray-600">
-                One-tap GPS check-in and check-out for your campus.
-              </p>
-            </div>
-            <Link
-              href="/dashboard/attendance?tab=me"
-              className="hidden text-sm font-semibold text-primary-700 hover:text-primary-800 sm:inline-flex sm:items-center sm:gap-1.5"
-            >
-              <ClipboardCheck className="h-4 w-4" />
-              Open full page
-            </Link>
-          </div>
-          <div className="mx-auto max-w-3xl">
-            <CheckInPanel />
-          </div>
-        </section>
-      )}
 
       {needsAttention.length > 0 && (
         <section aria-label="Needs attention" className="space-y-3">

@@ -4,7 +4,8 @@ import { useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import Header from '@/components/layout/Header'
 import Footer from '@/components/layout/Footer'
-import { isAuthenticated, logout } from '@/lib/api/auth'
+import { clearAuthStorage, getUserRoles, isAuthenticated } from '@/lib/api/auth'
+import { pickDashboardPath } from '@/lib/roles'
 
 export default function ConditionalLayout({
   children,
@@ -19,11 +20,17 @@ export default function ConditionalLayout({
     pathname?.startsWith('/forgot-password')
 
   useEffect(() => {
-    // If user is logged in and visits a public page, automatically logout
-    if (!isDashboardRoute && isAuthenticated()) {
-      logout()
+    // A signed-in staff member opening Login should return to work, not be signed out.
+    if (!pathname?.startsWith('/login') || !isAuthenticated()) return
+
+    const roles = getUserRoles()
+    if (roles.length === 0) {
+      clearAuthStorage()
+      return
     }
-  }, [isDashboardRoute, pathname])
+
+    window.location.replace(pickDashboardPath(roles))
+  }, [pathname])
 
   return (
     <>

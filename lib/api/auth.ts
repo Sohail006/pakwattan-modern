@@ -153,21 +153,39 @@ export async function changeMyPassword(data: {
   }
 }
 
-/**
- * Logout user (clear token)
- */
-export function logout(): void {
+export const SESSION_ENDED_NOTICE =
+  'Please sign in again. Your previous session ended.';
+
+/** Clear stored sign-in data without leaving the current page. */
+export function clearAuthStorage(): void {
   api.removeAuthToken();
-  // Clear user info and refresh token
   if (typeof window !== 'undefined') {
     localStorage.removeItem('user_info');
     localStorage.removeItem('guardian_info');
     localStorage.removeItem('refresh_token');
   }
-  // Redirect to login page
+}
+
+/**
+ * Logout user (clear token)
+ */
+export function logout(): void {
+  clearAuthStorage();
   if (typeof window !== 'undefined') {
     window.location.href = '/login';
   }
+}
+
+/** End an expired session and send the user to login with a clear message. */
+export function redirectToLoginAfterSessionEnd(): void {
+  clearAuthStorage();
+  if (typeof window === 'undefined') return;
+  sessionStorage.setItem('pakwattan_auth_notice', SESSION_ENDED_NOTICE);
+  if (window.location.pathname.startsWith('/login')) {
+    window.location.replace('/login?reason=session');
+    return;
+  }
+  window.location.href = '/login?reason=session';
 }
 
 /**

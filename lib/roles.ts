@@ -19,6 +19,17 @@ export function userHasAnyNormalizedRole(userRoles: string[], ...canonical: stri
   return canonical.some((c) => set.has(c.toLowerCase()))
 }
 
+/**
+ * Full staff board, reports, and settings.
+ * Teachers see only their own attendance, even if they also have the Staff role.
+ */
+export function canViewAllStaffAttendance(userRoles: string[]): boolean {
+  const n = userRoles.map(normalizeRoleName)
+  if (n.includes('admin') || n.includes('managerialstaff')) return true
+  if (n.includes('teacher')) return false
+  return n.includes('staff')
+}
+
 export function pickDashboardPath(userRoles: string[]): string {
   const n = userRoles.map(normalizeRoleName)
   if (n.includes('admin')) return '/dashboard/admin'
