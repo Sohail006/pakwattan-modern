@@ -12,7 +12,6 @@ import {
   ChevronDown,
   Mail,
   Shield,
-  KeyRound,
 } from 'lucide-react'
 import { logout } from '@/lib/api/auth'
 import { pickDashboardPath, userHasAnyNormalizedRole } from '@/lib/roles'
@@ -38,7 +37,12 @@ export default function DashboardHeader({
   const lastName = (user?.lastName as string) || ''
   const email = (user?.email as string) || ''
   const roles = (user?.roles as string[]) || []
-  const profileImageUrl = user?.profileImageUrl as string | undefined
+  const rawProfileImageUrl = user?.profileImageUrl as string | undefined
+  const profileImageUrl = rawProfileImageUrl
+    ? rawProfileImageUrl.startsWith('http') || rawProfileImageUrl.startsWith('/')
+      ? rawProfileImageUrl
+      : `/${rawProfileImageUrl}`
+    : undefined
   const fullName = `${firstName} ${lastName}`.trim()
   const userInitials = `${firstName[0] || ''}${lastName[0] || ''}`.toUpperCase()
   const homePath = pickDashboardPath(roles)
@@ -140,6 +144,7 @@ export default function DashboardHeader({
                     alt={fullName}
                     width={32}
                     height={32}
+                    unoptimized
                     className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover"
                   />
                 ) : (
@@ -179,6 +184,7 @@ export default function DashboardHeader({
                         alt={fullName}
                         width={40}
                         height={40}
+                        unoptimized
                         className="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover flex-shrink-0"
                       />
                     ) : (
@@ -220,8 +226,8 @@ export default function DashboardHeader({
                     onClick={() => setIsUserMenuOpen(false)}
                     className="flex min-h-[44px] items-center space-x-2 px-3 py-2 text-xs text-gray-700 transition-colors hover:bg-gray-50 sm:space-x-3 sm:px-4 sm:text-sm"
                   >
-                    <KeyRound className="h-4 w-4 flex-shrink-0" />
-                    <span className="truncate">Change password</span>
+                    <User className="h-4 w-4 flex-shrink-0" />
+                    <span className="truncate">My profile</span>
                   </Link>
                   <Link
                     href="/dashboard/notifications"

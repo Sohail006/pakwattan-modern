@@ -133,6 +133,105 @@ export async function register(data: RegisterRequest): Promise<RegisterResponse>
   }
 }
 
+export interface UserProfile {
+  name: string
+  fatherName: string
+  mobile: string
+  whatsApp: string
+  email: string
+  profileImageUrl?: string | null
+  requireFatherName: boolean
+  requireMobile: boolean
+  requireWhatsApp: boolean
+}
+
+export const PROFILE_UPDATED_EVENT = 'pakwattan-profile-updated'
+
+function normalizeProfile(raw: Record<string, unknown>): UserProfile {
+  return {
+    name: String(raw.name ?? raw.Name ?? ''),
+    fatherName: String(raw.fatherName ?? raw.FatherName ?? ''),
+    mobile: String(raw.mobile ?? raw.Mobile ?? ''),
+    whatsApp: String(raw.whatsApp ?? raw.WhatsApp ?? ''),
+    email: String(raw.email ?? raw.Email ?? ''),
+    profileImageUrl: (raw.profileImageUrl ?? raw.ProfileImageUrl ?? null) as string | null,
+    requireFatherName: Boolean(raw.requireFatherName ?? raw.RequireFatherName),
+    requireMobile: Boolean(raw.requireMobile ?? raw.RequireMobile),
+    requireWhatsApp: Boolean(raw.requireWhatsApp ?? raw.RequireWhatsApp),
+  }
+}
+
+/** Keep the signed-in header name and photo in sync after a profile save. */
+export function applyProfileToStoredUser(profile: UserProfile): void {
+  if (typeof window === 'undefined') return
+  const current = getCurrentUser()
+  if (!current) return
+
+  const parts = profile.name.trim().split(/\s+/).filter(Boolean)
+  const firstName = parts[0] || String(current.firstName ?? '')
+  const lastName = parts.length > 1 ? parts.slice(1).join(' ') : ''
+
+  localStorage.setItem(
+    'user_info',
+    JSON.stringify({
+      ...current,
+      firstName,
+      lastName,
+      profileImageUrl: profile.profileImageUrl || undefined,
+    })
+  )
+  window.dispatchEvent(new Event(PROFILE_UPDATED_EVENT))
+}
+
+export async function getMyProfile(): Promise<UserProfile> {
+  try {
+    const raw = await api.get<Record<string, unknown>>('/api/auth/profile')
+    return normalizeProfile(raw)
+  } catch (error) {
+    const apiError = error as ApiError
+    throw new Error(apiError.message || 'Unable to load your profile. Please try again.')
+  }
+}
+
+export async function updateMyProfile(data: {
+  name: string
+  fatherName: string
+  mobile: string
+  whatsApp: string
+}): Promise<UserProfile> {
+  try {
+    const raw = await api.put<Record<string, unknown>>('/api/auth/profile', {
+      name: data.name,
+      fatherName: data.fatherName,
+      mobile: data.mobile,
+      whatsApp: data.whatsApp,
+    })
+    const profile = normalizeProfile(raw)
+    applyProfileToStoredUser(profile)
+    return profile
+  } catch (error) {
+    const apiError = error as ApiError
+    throw new Error(apiError.message || 'Unable to update your profile. Please try again.')
+  }
+}
+
+export async function uploadMyProfileImage(file: File): Promise<UserProfile> {
+  try {
+    const formData = new FormData()
+    formData.append('file', file)
+    const raw = await api.postFormData<Record<string, unknown>>('/api/auth/profile-image', formData)
+    const profile = normalizeProfile(raw)
+    applyProfileToStoredUser(profile)
+    return profile
+  } catch (error) {
+    const apiError = error as ApiError
+    throw new Error(
+      apiError.message ||
+        'Unable to upload your profile picture. Use a JPG, PNG, or WebP image up to 5 MB.'
+    )
+  }
+}
+
 /**
  * Change password for the currently signed-in user
  */

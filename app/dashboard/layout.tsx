@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { usePathname } from 'next/navigation'
 import Sidebar from '@/components/dashboard/Sidebar'
 import DashboardHeader from '@/components/dashboard/DashboardHeader'
-import { isAuthenticated, getCurrentUser, getUserRoles } from '@/lib/api/auth'
+import { isAuthenticated, getCurrentUser, getUserRoles, PROFILE_UPDATED_EVENT } from '@/lib/api/auth'
 import { pickDashboardPath } from '@/lib/roles'
 
 export default function DashboardLayout({
@@ -67,6 +67,15 @@ export default function DashboardLayout({
       }
     }
   }, [pathname])
+
+  useEffect(() => {
+    const refreshUser = () => {
+      const currentUser = getCurrentUser()
+      if (currentUser) setUser(currentUser)
+    }
+    window.addEventListener(PROFILE_UPDATED_EVENT, refreshUser)
+    return () => window.removeEventListener(PROFILE_UPDATED_EVENT, refreshUser)
+  }, [])
 
   // Prevent hydration mismatch
   if (!mounted) {
