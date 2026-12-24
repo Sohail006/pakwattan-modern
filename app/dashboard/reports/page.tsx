@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { AlertCircle, BarChart3, ClipboardCheck, KeyRound, Loader2 } from 'lucide-react'
+import { AlertCircle, BarChart3, ClipboardCheck, KeyRound, Loader2, UserX } from 'lucide-react'
 import { isAuthenticated, canPerform, getUserRoles } from '@/lib/api/auth'
 import { PERMISSIONS } from '@/lib/types/permissions'
 import { canViewAllStaffAttendance, userHasAnyNormalizedRole } from '@/lib/roles'
@@ -15,6 +15,7 @@ function ReportsPageInner() {
   const [checkingAuth, setCheckingAuth] = useState(true)
   const [authError, setAuthError] = useState<string | null>(null)
   const [canAttendance, setCanAttendance] = useState(false)
+  const [canNoAttendance, setCanNoAttendance] = useState(false)
 
   useEffect(() => {
     if (!isAuthenticated()) {
@@ -36,6 +37,7 @@ function ReportsPageInner() {
     const attendanceOk = canViewAllStaffAttendance(roles)
 
     setCanAttendance(attendanceOk)
+    setCanNoAttendance(canPerform(PERMISSIONS.REPORTS_NO_ATTENDANCE))
     setCheckingAuth(false)
   }, [router])
 
@@ -91,6 +93,18 @@ function ReportsPageInner() {
             Preview / export usernames; Admin can reset passwords with audit trail.
           </p>
         </Link>
+        {canNoAttendance ? (
+          <Link
+            href="/dashboard/reports/no-attendance"
+            className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm hover:border-primary-300"
+          >
+            <UserX className="mb-2 h-5 w-5 text-primary-700" />
+            <h2 className="font-semibold text-gray-900">No attendance yet</h2>
+            <p className="mt-1 text-sm text-gray-600">
+              Self-registered staff who have not marked attendance, with registration date and login count.
+            </p>
+          </Link>
+        ) : null}
         <Link
           href="/dashboard/payments/reports"
           className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm hover:border-primary-300"

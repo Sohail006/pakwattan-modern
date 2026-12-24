@@ -29,6 +29,7 @@ import {
   Inbox,
   Wallet,
   BookOpenCheck,
+  UserX,
 } from 'lucide-react'
 import { SCHOOL_INFO } from '@/lib/constants'
 import { TALENT_HUNT_SEASON3_TITLE } from '@/lib/talent-hunt-season3-data'
@@ -375,6 +376,14 @@ export default function Sidebar({
             roles: ['Admin', 'Staff', 'ManagerialStaff'],
             matchPrefix: '/dashboard/reports/login-credentials',
             permission: PERMISSIONS.REPORTS_VIEW,
+          },
+          {
+            name: 'No attendance yet',
+            href: '/dashboard/reports/no-attendance',
+            icon: <UserX className="w-5 h-5" />,
+            roles: ['Admin'],
+            matchPrefix: '/dashboard/reports/no-attendance',
+            permission: PERMISSIONS.REPORTS_NO_ATTENDANCE,
           },
           {
             name: 'Notifications',

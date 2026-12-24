@@ -240,6 +240,7 @@ export const PERMISSIONS = {
   REPORTS_VIEW: 'reports.view',
   REPORTS_GENERATE: 'reports.generate',
   REPORTS_EXPORT: 'reports.export',
+  REPORTS_NO_ATTENDANCE: 'reports.no_attendance',
 
   // Staff Attendance (geo check-in — separate from student class attendance)
   ATTENDANCE_VIEW: 'attendance.view',
