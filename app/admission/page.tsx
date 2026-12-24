@@ -11,11 +11,11 @@ import { generateMetadata as generatePageMetadata } from '@/lib/seo/metadata'
 import { generateBreadcrumbSchema } from '@/lib/seo/structuredData'
 
 export const metadata: Metadata = generatePageMetadata({
-  title: 'Admission 2026-27 — Apply Online',
+  title: 'Admission 2027-28 — Apply Online',
   description:
-    'Apply online for admission to Pak Wattan School & College of Sciences, Havelian. Process, requirements, fees, age limits, and 2026-27 application form.',
+    'Apply online for admission to Pak Wattan School & College of Sciences, Havelian. Process, requirements, fees, age limits, and 2027-28 application form.',
   keywords:
-    'Pak Wattan admission, apply online Havelian, school admission 2026, fee structure, age limits, PWSCS admission form',
+    'Pak Wattan admission, apply online Havelian, school admission 2027, fee structure, age limits, PWSCS admission form',
   path: '/admission',
 })
 

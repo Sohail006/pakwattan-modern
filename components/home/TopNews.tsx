@@ -34,7 +34,7 @@ const TopNews = () => {
     },
     {
       id: 2,
-      title: "Admission Open for Session 2025-26",
+      title: "Admission Open for Session 2027-28",
       subtitle: "Apply Now! Limited seats available",
       type: "admission",
       urgent: true,

@@ -13,7 +13,7 @@ const JobsHero = () => {
 
   return (
     <PageHero
-      title="Careers for Academic Session 2026–27"
+      title="Careers for Academic Session 2027–28"
       description="Join a teaching team committed to board excellence, character, and every learner’s potential in Havelian."
       imageSrc="/images/about-us/Picture2.jpg"
       imageAlt="Pak Wattan School campus educators and campus environment"

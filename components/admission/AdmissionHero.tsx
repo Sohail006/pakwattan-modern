@@ -18,7 +18,7 @@ const AdmissionHero = () => {
 
   return (
     <PageHero
-      title="Admissions open for Academic Year 2026–27"
+      title="Admissions open for Academic Year 2027–28"
       description="Quality education with affordable expenses — join Montessori through FSc at our Havelian campuses."
       imageSrc="/images/annual-ceremony/5.jpg"
       imageAlt="Pak Wattan annual ceremony celebrating students and faculty"

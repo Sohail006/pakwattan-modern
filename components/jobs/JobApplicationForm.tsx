@@ -290,7 +290,7 @@ export default function JobApplicationForm({ onSuccess }: JobApplicationFormProp
 				{/* Form Header */}
 				<div className="bg-gradient-to-r from-primary-600 to-primary-700 px-6 md:px-8 py-6">
 					<h2 className="text-2xl md:text-3xl font-bold text-white mb-2 font-josefin">Job Application Form</h2>
-					<p className="text-white/90">Complete the form below to apply for a teaching position at Pak Wattan School for Session 2026-27.</p>
+					<p className="text-white/90">Complete the form below to apply for a teaching position at Pak Wattan School for Session 2027-28.</p>
 				</div>
 
 				<div className="p-6 md:p-8">

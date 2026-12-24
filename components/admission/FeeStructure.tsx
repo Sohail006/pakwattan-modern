@@ -49,7 +49,7 @@ const FeeStructure = () => {
             <span className="text-gradient">Fee Structure & Age Limits</span>
           </h2>
           <p className="text-base sm:text-lg text-secondary-600 max-w-3xl mx-auto break-words">
-            Fee structure for Session 2026-2027 and age requirements for all classes
+            Fee structure for Session 2027-2028 and age requirements for all classes
           </p>
         </div>
 

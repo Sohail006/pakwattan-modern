@@ -19,10 +19,30 @@ import { PERMISSIONS } from '@/lib/types/permissions'
 
 type SortField = 'name' | 'rollNumber' | 'gradeId' | 'registrationDate' | 'fatherName' | 'scholarship' | 'paymentStatus' | 'receipt' | null
 type SortOrder = 'asc' | 'desc'
+type AcademicYearFilter = '' | '2027-28' | '2026-27'
+
+/** 2027-28 admissions opened on 21 Dec 2026. Registrations are classified by registration date. */
+const ADMISSION_2027_28_START = '2026-12-21'
+const DEFAULT_ACADEMIC_YEAR_FILTER: AcademicYearFilter = '2027-28'
 
 /** Non-empty trimmed interview remarks text */
 function hasInterviewRemarks(reg: RegistrationResponse): boolean {
   return Boolean(reg.interviewRemarks?.trim())
+}
+
+function registrationDay(value: string): string {
+  const match = value.match(/^(\d{4}-\d{2}-\d{2})/)
+  if (match) return match[1]
+  const parsed = new Date(value)
+  if (Number.isNaN(parsed.getTime())) return ''
+  const year = parsed.getFullYear()
+  const month = String(parsed.getMonth() + 1).padStart(2, '0')
+  const day = String(parsed.getDate()).padStart(2, '0')
+  return `${year}-${month}-${day}`
+}
+
+function registrationAcademicYear(registrationDate: string): Exclude<AcademicYearFilter, ''> {
+  return registrationDay(registrationDate) >= ADMISSION_2027_28_START ? '2027-28' : '2026-27'
 }
 
 export default function RegistrationsTable() {
@@ -43,6 +63,7 @@ export default function RegistrationsTable() {
   const [filterPayment, setFilterPayment] = useState<string>('')
   /** '' | 'recorded' = remarks saved; 'pending' = no remarks yet */
   const [filterInterviewRemarks, setFilterInterviewRemarks] = useState<string>('')
+  const [filterAcademicYear, setFilterAcademicYear] = useState<AcademicYearFilter>(DEFAULT_ACADEMIC_YEAR_FILTER)
 
   // Debounce search to reduce filtering cost
   const debouncedSetSearch = useRef(
@@ -166,9 +187,14 @@ export default function RegistrationsTable() {
     debouncedSetSearch(searchTerm)
   }, [searchTerm, debouncedSetSearch])
 
+  const yearRegistrations = useMemo(() => {
+    if (!filterAcademicYear) return registrations
+    return registrations.filter(reg => registrationAcademicYear(reg.registrationDate) === filterAcademicYear)
+  }, [registrations, filterAcademicYear])
+
   // Memoized filtering and sorting for performance
   const filteredRegistrations = useMemo(() => {
-    let filtered = [...registrations]
+    let filtered = [...yearRegistrations]
 
     if (debouncedSearchTerm) {
       const term = debouncedSearchTerm.toLowerCase()
@@ -252,7 +278,7 @@ export default function RegistrationsTable() {
     }
 
     return filtered
-  }, [registrations, debouncedSearchTerm, filterGrade, filterScholarship, filterPayment, filterInterviewRemarks, sortBy, sortOrder, getPaymentStatusDisplayMemo])
+  }, [yearRegistrations, debouncedSearchTerm, filterGrade, filterScholarship, filterPayment, filterInterviewRemarks, sortBy, sortOrder, getPaymentStatusDisplayMemo])
 
   // Create ID-to-name mapping for scholarship types
   const scholarshipTypeMap = useMemo(() => {
@@ -384,7 +410,7 @@ export default function RegistrationsTable() {
   // Reset to first page when filters change
   useEffect(() => {
     setCurrentPage(1)
-  }, [debouncedSearchTerm, filterGrade, filterScholarship, filterPayment, filterInterviewRemarks])
+  }, [debouncedSearchTerm, filterGrade, filterScholarship, filterPayment, filterInterviewRemarks, filterAcademicYear])
 
   // Clamp current page if filtered results shrink
   useEffect(() => {
@@ -563,7 +589,12 @@ export default function RegistrationsTable() {
     setFilterScholarship('')
     setFilterPayment('')
     setFilterInterviewRemarks('')
+    setFilterAcademicYear(DEFAULT_ACADEMIC_YEAR_FILTER)
   }
+
+  const hasActiveFilters = Boolean(
+    searchTerm || filterGrade || filterScholarship || filterPayment || filterInterviewRemarks || filterAcademicYear
+  )
 
   // Handle scroll indicators
   useEffect(() => {
@@ -593,18 +624,18 @@ export default function RegistrationsTable() {
 
   // Calculate statistics
   const stats = useMemo(() => {
-    const total = registrations.length
-    const active = registrations.filter(r => r.isActive).length
-    const thisMonth = registrations.filter(r => {
+    const total = yearRegistrations.length
+    const active = yearRegistrations.filter(r => r.isActive).length
+    const thisMonth = yearRegistrations.filter(r => {
       const regDate = new Date(r.registrationDate)
       const now = new Date()
       return regDate.getMonth() === now.getMonth() && regDate.getFullYear() === now.getFullYear()
     }).length
     
-    const withScholarship = registrations.filter(r => r.applyForScholarship).length
+    const withScholarship = yearRegistrations.filter(r => r.applyForScholarship).length
     
     const byGrade: { [key: string]: number } = {}
-    registrations.forEach(reg => {
+    yearRegistrations.forEach(reg => {
       const gradeName = reg.gradeName || `Grade ${reg.gradeId}`
       byGrade[gradeName] = (byGrade[gradeName] || 0) + 1
     })
@@ -621,7 +652,7 @@ export default function RegistrationsTable() {
       withScholarship,
       byGrade: admissionsByGrade,
     }
-  }, [registrations])
+  }, [yearRegistrations])
 
   if (loading) {
     return (
@@ -730,7 +761,7 @@ export default function RegistrationsTable() {
 
       {/* Filters */}
       <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-3 sm:p-4 transition-shadow hover:shadow-md">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 sm:gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-3 sm:gap-4">
           {/* Search */}
           <div className="sm:col-span-2 lg:col-span-2 relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4 sm:w-5 sm:h-5 transition-colors pointer-events-none" />
@@ -743,6 +774,18 @@ export default function RegistrationsTable() {
             />
           </div>
 
+          {/* Academic Year Filter */}
+          <select
+            value={filterAcademicYear}
+            onChange={(e) => setFilterAcademicYear(e.target.value as AcademicYearFilter)}
+            className="px-3 sm:px-4 py-2.5 sm:py-2 text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all duration-200 min-h-[44px] bg-white hover:border-gray-400 cursor-pointer"
+            aria-label="Filter by academic year"
+          >
+            <option value="">All years</option>
+            <option value="2027-28">2027-28</option>
+            <option value="2026-27">2026-27</option>
+          </select>
+
           {/* Grade Filter */}
           <select
             value={filterGrade}
@@ -750,8 +793,8 @@ export default function RegistrationsTable() {
             className="px-3 sm:px-4 py-2.5 sm:py-2 text-base border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-all duration-200 min-h-[44px] bg-white hover:border-gray-400 cursor-pointer"
           >
             <option value="">All Grades</option>
-            {Array.from(new Set(registrations.map(r => r.gradeId))).sort().map(gradeId => {
-              const reg = registrations.find(r => r.gradeId === gradeId)
+            {Array.from(new Set(yearRegistrations.map(r => r.gradeId))).sort().map(gradeId => {
+              const reg = yearRegistrations.find(r => r.gradeId === gradeId)
               return (
                 <option key={gradeId} value={gradeId.toString()}>
                   {reg?.gradeName || `Grade ${gradeId}`}
@@ -795,12 +838,20 @@ export default function RegistrationsTable() {
           </select>
         </div>
 
-        {(searchTerm || filterGrade || filterScholarship || filterPayment || filterInterviewRemarks) && (
+        {hasActiveFilters && (
           <div className="mt-3 sm:mt-4 flex flex-wrap items-center gap-2 animate-fade-in">
             <span className="text-xs sm:text-sm font-semibold text-gray-700 flex items-center gap-1">
               <Sparkles className="w-3 h-3 sm:w-4 sm:h-4 text-primary-600" />
               Active Filters:
             </span>
+            {filterAcademicYear && (
+              <span className="inline-flex items-center gap-1 px-2 sm:px-3 py-1 bg-indigo-100 text-indigo-800 rounded-full text-xs sm:text-sm font-medium hover:bg-indigo-200 transition-colors shadow-sm">
+                Year: {filterAcademicYear}
+                <button onClick={() => setFilterAcademicYear('')} className="hover:text-indigo-900 active:text-indigo-800 touch-target min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full hover:bg-indigo-300 transition-colors" aria-label="Clear academic year filter">
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            )}
             {searchTerm && (
               <span className="inline-flex items-center gap-1 px-2 sm:px-3 py-1 bg-primary-100 text-primary-800 rounded-full text-xs sm:text-sm font-medium hover:bg-primary-200 transition-colors shadow-sm">
                 Search: &quot;<span className="truncate max-w-[100px] sm:max-w-none">{searchTerm}</span>&quot;
@@ -811,7 +862,7 @@ export default function RegistrationsTable() {
             )}
             {filterGrade && (
               <span className="inline-flex items-center gap-1 px-2 sm:px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-xs sm:text-sm font-medium hover:bg-blue-200 transition-colors shadow-sm">
-                Grade: <span className="truncate max-w-[80px] sm:max-w-none">{registrations.find(r => r.gradeId.toString() === filterGrade)?.gradeName || filterGrade}</span>
+                Grade: <span className="truncate max-w-[80px] sm:max-w-none">{yearRegistrations.find(r => r.gradeId.toString() === filterGrade)?.gradeName || registrations.find(r => r.gradeId.toString() === filterGrade)?.gradeName || filterGrade}</span>
                 <button onClick={() => setFilterGrade('')} className="hover:text-blue-900 active:text-blue-800 touch-target min-h-[44px] min-w-[44px] flex items-center justify-center rounded-full hover:bg-blue-300 transition-colors" aria-label="Clear grade filter">
                   <X className="w-3 h-3" />
                 </button>
@@ -851,7 +902,7 @@ export default function RegistrationsTable() {
               <span className="sm:hidden">Clear</span>
             </button>
             <span className="text-xs sm:text-sm text-gray-600 ml-2 break-words">
-              Showing {filteredRegistrations.length} of {registrations.length} registrations
+              Showing {filteredRegistrations.length} of {yearRegistrations.length} registrations
             </span>
           </div>
         )}
@@ -983,11 +1034,11 @@ export default function RegistrationsTable() {
                       </div>
                       <p className="text-lg font-semibold text-gray-900 mb-2">No registrations found</p>
                       <p className="text-sm text-gray-500 mb-4 text-center max-w-md">
-                        {searchTerm || filterGrade || filterScholarship || filterPayment || filterInterviewRemarks
+                        {hasActiveFilters
                           ? 'Try adjusting your filters to see more results'
                           : 'No registrations have been submitted yet'}
                       </p>
-                      {(searchTerm || filterGrade || filterScholarship || filterPayment || filterInterviewRemarks) && (
+                      {hasActiveFilters && (
                         <button
                           onClick={clearFilters}
                           className="text-sm text-primary-600 hover:text-primary-700 font-semibold px-4 py-2 rounded-lg hover:bg-primary-50 transition-colors"
@@ -1142,11 +1193,11 @@ export default function RegistrationsTable() {
               <Search className="w-10 h-10 text-gray-400 mx-auto mb-3" />
               <p className="font-semibold text-gray-900 mb-1">No registrations found</p>
               <p className="text-sm text-gray-500 mb-3">
-                {searchTerm || filterGrade || filterScholarship || filterPayment || filterInterviewRemarks
+                {hasActiveFilters
                   ? 'Try adjusting your filters'
                   : 'No registrations have been submitted yet'}
               </p>
-              {(searchTerm || filterGrade || filterScholarship || filterPayment || filterInterviewRemarks) && (
+              {hasActiveFilters && (
                 <button
                   type="button"
                   onClick={clearFilters}

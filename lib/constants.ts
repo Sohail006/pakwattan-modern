@@ -126,7 +126,7 @@ export const SECONDARY_NAVIGATION: NavigationItem[] = [
 export const HERO_QUICK_LINKS: QuickLink[] = [
   {
     icon: null, // Will be set in component
-    title: 'Job opportunity 2026-27',
+    title: 'Job opportunity 2027-28',
     href: '/jobs'
   },
   {
