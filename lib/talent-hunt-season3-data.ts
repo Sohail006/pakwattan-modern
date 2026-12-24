@@ -5,11 +5,28 @@ export const TALENT_HUNT_SEASON3_TITLE = 'Talent Hunt with Pak Wattan-Season 3'
 export const TALENT_HUNT_SEASON3_PERIOD = 'July 2026 – January 2027'
 
 export const TALENT_HUNT_SEASON3_FLYER = {
-  src: '/images/talent-hunt/Talenthunt3fliyer.webp',
-  width: 1146,
-  height: 1600,
-  alt: 'Talent Hunt with Pak Wattan-Season 3 flyer — Grand Opening 25 July 2026, Jalal Baba Auditorium Abbottabad',
+  src: '/images/talent-hunt/bazm-e-sukhan-announcement.jpg',
+  width: 819,
+  height: 1024,
+  alt: 'Bazm-e-Sukhan poetry competition poster — Talent Hunt Season 3 Stream 1, 15 January 2027',
 } as const
+
+export const TALENT_HUNT_SEASON3_STREAM1_POSTERS = [
+  {
+    src: '/images/talent-hunt/bazm-e-sukhan-announcement.jpg',
+    width: 819,
+    height: 1024,
+    title: 'Event poster',
+    alt: 'Bazm-e-Sukhan Talent Hunt Season 3 Stream 1 announcement poster dated 15 January 2027',
+  },
+  {
+    src: '/images/talent-hunt/bazm-e-sukhan-rules.jpg',
+    width: 819,
+    height: 1024,
+    title: 'Rules and format',
+    alt: 'Bazm-e-Sukhan poetry competition rules and format poster',
+  },
+] as const
 
 export const TALENT_HUNT_PARTICIPANT_FEE = 500
 export const TALENT_HUNT_INSTITUTION_FEE = 1000
@@ -64,11 +81,11 @@ export const TALENT_HUNT_SEASON3_OPENING = {
 
 export const TALENT_HUNT_SEASON3_TIMELINE = [
   { date: '25 July 2026', stream: 'Grand Opening Ceremony', venue: 'Jalal Baba Auditorium, Abbottabad' },
-  { date: '22 August 2026', stream: 'Poetry Competition / Mushaira' },
   { date: '12 September 2026', stream: 'Drama & Skit Competition' },
   { date: '31 October 2026', stream: 'Storytelling Championship' },
   { date: '21 November 2026', stream: 'Science Model Competition' },
   { date: '12 December 2026', stream: 'Young Entrepreneurs Pitch' },
+  { date: '15 January 2027', stream: 'Bazm-e-Sukhan Poetry Competition' },
   { date: '21–23 January 2027', stream: 'Sports Gala & Closing Ceremony' },
 ] as const
 
@@ -91,37 +108,47 @@ export const TALENT_HUNT_SEASON3_CONTESTS: Season3StreamDetail[] = [
   {
     id: 'poetry',
     streamNumber: 1,
-    name: 'Poetry Competition / Mushaira',
-    date: '22 August 2026',
+    name: 'Bazm-e-Sukhan — Poetry Competition',
+    date: '15 January 2027',
     category: 'Literary Arts',
     section: 'literary',
     description:
-      'Celebrate imagination, emotions, and expression through original poetry and classical literary masterpieces.',
+      'A two-round Urdu poetry contest. Round 1 is memorized poetry of Ahmed Faraz, Faiz Ahmed Faiz, or Tehzeeb Hafi. Round 2 is original written poetry.',
     highlights: [
-      'Language: Urdu',
-      'Time: 2–2.5 minutes',
-      'Eligibility: Grade 8 onwards',
-      'Original poetry OR works by renowned poets',
+      'Date: 15 January 2027',
+      'Open for Matric, Inter, and BS',
+      'Round 1: 1.5 minutes, top 3 from each category qualify',
+      'Round 2: original poetry final',
+      'Poetry must be memorized; reading from paper is not allowed',
+      'Registration fee: Rs 500',
     ],
     details: [
       {
-        label: 'Themes',
+        label: 'Categories',
         items: [
-          'Theme A — “Mera Khawab, Mera Mustaqbil”',
-          'Theme B — “Badalti Duniya, Badalta Insaan”',
-          'Theme C — “Khawab aur Haqeeqat ke Darmiyan”',
+          'Category A — Matric (Class 9–10)',
+          'Category B — Inter (Class 11–12)',
+          'Category C — BS (University)',
         ],
       },
       {
-        label: 'Suggested poets (if not original)',
+        label: 'Schedule',
         items: [
-          'Allama Iqbal',
-          'Faiz Ahmed Faiz',
-          'Habib Jalib',
-          'Ahmed Nadeem Qasmi',
-          'Parveen Shakir',
-          'Amjad Islam Amjad',
-          'Josh Malihabadi',
+          '9:00 Registration',
+          '9:30 Round 1',
+          '12:00 Break',
+          '12:30 Round 2 Final',
+          '1:30 Distribution',
+          '2:00 PM End',
+        ],
+      },
+      {
+        label: 'Prizes',
+        items: [
+          'Winner: Rs 5,000 cash prize and shield',
+          '2nd: Shield',
+          '3rd: Medal',
+          'All participants: Certificate',
         ],
       },
     ],
@@ -294,7 +321,12 @@ export const TALENT_HUNT_SEASON3_CONTEST_OPTIONS = TALENT_HUNT_SEASON3_CONTESTS.
 
 /** Participant registration dropdown — Season 3 streams only (sports listed per event). */
 export const TALENT_HUNT_SEASON3_REGISTRATION_CONTESTS = [
-  { value: 'Poetry Competition / Mushaira', group: 'Literary Arts', date: '22 August 2026' },
+  {
+    value: 'Poetry Competition / Mushaira',
+    label: 'Bazm-e-Sukhan',
+    group: 'Literary Arts',
+    date: '15 January 2027',
+  },
   { value: 'Drama & Skit Competition', group: 'Literary Arts', date: '12 September 2026' },
   { value: 'Storytelling Championship', group: 'Literary Arts', date: '31 October 2026' },
   { value: 'Science Model Competition', group: 'Science & Innovation', date: '21 November 2026' },

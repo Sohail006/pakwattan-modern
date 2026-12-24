@@ -18,6 +18,8 @@ import { exportStudentsToExcel } from '@/lib/utils/excelExport'
 import ConfirmationDialog from '@/components/ui/ConfirmationDialog'
 import { getApiBaseUrl } from '@/lib/config'
 import { validatePakistanPhoneNumber } from '@/lib/utils'
+import { canPerform } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 
 // Helper to construct full image URL
 const getImageUrl = (imageUrl: string | null | undefined): string | null => {
@@ -67,6 +69,9 @@ type SortField = 'name' | 'email' | 'grade' | 'section' | 'status' | 'createdAt'
 type SortOrder = 'asc' | 'desc'
 
 export default function StudentsTable({ onEdit, onRefresh }: StudentsTableProps) {
+  const canUpdate = canPerform(PERMISSIONS.STUDENTS_UPDATE)
+  const canDelete = canPerform(PERMISSIONS.STUDENTS_DELETE)
+  const canExport = canPerform(PERMISSIONS.STUDENTS_EXPORT)
   const [students, setStudents] = useState<Student[]>([])
   const [grades, setGrades] = useState<Grade[]>([])
   const [sections, setSections] = useState<Section[]>([])
@@ -1114,6 +1119,7 @@ export default function StudentsTable({ onEdit, onRefresh }: StudentsTableProps)
         <div className="mb-4 flex items-center justify-between flex-wrap gap-3">
           <h3 className="text-sm font-semibold text-gray-700">Filter Students</h3>
           <div className="flex items-center gap-2 flex-wrap">
+            {canUpdate && (
             <BulkEditToolbar
               isActive={isBulkEditMode}
               selectedColumn={selectedColumn}
@@ -1134,6 +1140,8 @@ export default function StudentsTable({ onEdit, onRefresh }: StudentsTableProps)
               canRedo={historyIndex < history.length - 1}
               onShowKeyboardHelp={() => setShowKeyboardHelp(true)}
             />
+            )}
+            {canExport && (
             <button
               onClick={handleExport}
               disabled={exporting || loading || totalCount === 0 || isBulkEditMode}
@@ -1153,6 +1161,7 @@ export default function StudentsTable({ onEdit, onRefresh }: StudentsTableProps)
                 </>
               )}
             </button>
+            )}
           </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
@@ -1714,6 +1723,7 @@ export default function StudentsTable({ onEdit, onRefresh }: StudentsTableProps)
                           >
                             <Eye className="w-4 h-4" />
                           </button>
+                          {canUpdate && (
                           <button
                             type="button"
                             onClick={() => onEdit(student)}
@@ -1723,6 +1733,8 @@ export default function StudentsTable({ onEdit, onRefresh }: StudentsTableProps)
                           >
                             <Edit className="w-4 h-4" />
                           </button>
+                          )}
+                          {canDelete && (
                           <button
                             type="button"
                             onClick={() => handleDelete(student.id)}
@@ -1732,6 +1744,7 @@ export default function StudentsTable({ onEdit, onRefresh }: StudentsTableProps)
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -1838,6 +1851,7 @@ export default function StudentsTable({ onEdit, onRefresh }: StudentsTableProps)
                       <Eye className="w-4 h-4" />
                       View
                     </button>
+                    {canUpdate && (
                     <button
                       type="button"
                       onClick={() => onEdit(student)}
@@ -1846,6 +1860,8 @@ export default function StudentsTable({ onEdit, onRefresh }: StudentsTableProps)
                       <Edit className="w-4 h-4" />
                       Edit
                     </button>
+                    )}
+                    {canDelete && (
                     <button
                       type="button"
                       onClick={() => handleDelete(student.id)}
@@ -1854,6 +1870,7 @@ export default function StudentsTable({ onEdit, onRefresh }: StudentsTableProps)
                       <Trash2 className="w-4 h-4" />
                       Delete
                     </button>
+                    )}
                   </div>
                 </div>
               )

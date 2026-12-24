@@ -24,13 +24,11 @@ import {
 } from '@/lib/api/exams'
 
 export default function ExamsHub() {
-  const canManage = canPerform(PERMISSIONS.EXAMS_MANAGE, [
-    'Admin',
-    'Staff',
-    'ManagerialStaff',
-  ])
-  const canCreatePaper =
-    canManage || canPerform(PERMISSIONS.EXAMS_MARKS, ['Admin', 'Staff', 'ManagerialStaff', 'Teacher'])
+  const canCreateSession = canPerform(PERMISSIONS.EXAMS_SESSION_CREATE)
+  const canPublishDatesheet = canPerform(PERMISSIONS.EXAMS_DATESHEET_PUBLISH)
+  const canPublishResults = canPerform(PERMISSIONS.EXAMS_RESULTS_PUBLISH)
+  const canCreatePaper = canPerform(PERMISSIONS.EXAMS_PAPER_CREATE)
+  const canEnterMarks = canPerform(PERMISSIONS.EXAMS_MARKS)
   const [campuses, setCampuses] = useState<Campus[]>([])
   const [grades, setGrades] = useState<Grade[]>([])
   const [sections, setSections] = useState<Section[]>([])
@@ -188,7 +186,7 @@ export default function ExamsHub() {
 
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
-          {canManage ? (
+          {canCreateSession ? (
             <>
               <h2 className="font-semibold text-gray-900">Create exam session</h2>
               <div className="grid gap-2">
@@ -280,8 +278,9 @@ export default function ExamsHub() {
             <p className="text-sm text-gray-500">Select a session to manage papers and marks.</p>
           ) : (
             <>
-              {canManage && (
+              {(canPublishDatesheet || canPublishResults) && (
                 <div className="flex flex-wrap gap-2">
+                  {canPublishDatesheet && (
                   <button
                     type="button"
                     className="rounded-lg border px-3 py-1.5 text-xs font-medium"
@@ -293,6 +292,8 @@ export default function ExamsHub() {
                   >
                     Publish datesheet
                   </button>
+                  )}
+                  {canPublishResults && (
                   <button
                     type="button"
                     className="rounded-lg border px-3 py-1.5 text-xs font-medium"
@@ -304,6 +305,8 @@ export default function ExamsHub() {
                   >
                     Publish results
                   </button>
+                  )}
+                  {canPublishResults && (
                   <button
                     type="button"
                     className="rounded-lg border px-3 py-1.5 text-xs font-medium"
@@ -315,6 +318,7 @@ export default function ExamsHub() {
                   >
                     Unpublish results
                   </button>
+                  )}
                 </div>
               )}
 
@@ -386,6 +390,7 @@ export default function ExamsHub() {
                         {p.studentCount}
                       </div>
                     </div>
+                    {canEnterMarks && (
                     <button
                       type="button"
                       className="rounded-lg bg-gray-900 px-3 py-1.5 text-xs font-semibold text-white"
@@ -393,6 +398,7 @@ export default function ExamsHub() {
                     >
                       Enter marks
                     </button>
+                    )}
                   </div>
                 ))}
               </div>

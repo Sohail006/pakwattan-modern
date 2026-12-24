@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import Image from 'next/image'
 import Link from 'next/link'
 import Container from '@/components/ui/Container'
 import { SCHOOL_INFO } from '@/lib/constants'
@@ -13,24 +12,16 @@ import {
   TALENT_HUNT_SEASON3_TITLE,
 } from '@/lib/talent-hunt-season3-data'
 
-const FALLBACK_IMAGE = '/images/talent-hunt/Talenthunt3fliyer.webp'
-
 export default function TalentHuntSeason3Hero() {
   const [videoError, setVideoError] = useState(false)
   const [videoLoaded, setVideoLoaded] = useState(false)
 
   return (
-    <section className="relative isolate flex min-h-[78svh] sm:min-h-[88svh] items-end sm:items-center overflow-hidden text-white">
+    <section className="relative isolate flex min-h-[78svh] sm:min-h-[88svh] items-end sm:items-center overflow-hidden bg-[#063d2c] text-white">
       <div className="absolute inset-0 z-0">
-        <Image
-          src={FALLBACK_IMAGE}
-          alt="Pak Wattan Talent Hunt Season 3"
-          fill
-          priority
-          sizes="100vw"
-          className={`object-cover object-center animate-hero-kenburns transition-opacity duration-700 ${
-            !videoError && videoLoaded ? 'opacity-100 md:opacity-0' : 'opacity-100'
-          }`}
+        <div
+          className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(212,175,55,0.22),transparent_42%),radial-gradient(circle_at_bottom_left,rgba(16,185,129,0.18),transparent_40%)]"
+          aria-hidden
         />
 
         {!videoError && (
@@ -40,7 +31,6 @@ export default function TalentHuntSeason3Hero() {
             loop
             playsInline
             preload="metadata"
-            poster={FALLBACK_IMAGE}
             onError={() => setVideoError(true)}
             onLoadedData={() => setVideoLoaded(true)}
             className={`absolute inset-0 hidden h-full w-full object-cover transition-opacity duration-700 md:block ${

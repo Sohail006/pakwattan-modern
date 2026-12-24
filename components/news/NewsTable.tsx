@@ -32,6 +32,8 @@ import { formatDate } from '@/lib/utils'
 import ConfirmationDialog from '@/components/ui/ConfirmationDialog'
 import Image from 'next/image'
 import { getApiBaseUrl } from '@/lib/config'
+import { canPerform, canPerformAny } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 
 interface NewsTableProps {
   onEdit?: (news: News) => void
@@ -56,6 +58,10 @@ const selectClass =
   'w-full px-3 py-2.5 text-sm border border-secondary-200 rounded-xl bg-white focus:ring-2 focus:ring-primary-500 focus:border-primary-500 min-h-[44px]'
 
 export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
+  const canUpdate = canPerform(PERMISSIONS.NEWS_UPDATE)
+  const canPublish = canPerform(PERMISSIONS.NEWS_PUBLISH)
+  const canDelete = canPerform(PERMISSIONS.NEWS_DELETE)
+  const canSelect = canPerformAny(PERMISSIONS.NEWS_UPDATE, PERMISSIONS.NEWS_PUBLISH, PERMISSIONS.NEWS_DELETE)
   const [news, setNews] = useState<News[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -300,6 +306,7 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
             {selectedIds.size} item{selectedIds.size !== 1 ? 's' : ''} selected
           </p>
           <div className="flex flex-wrap gap-2">
+            {canPublish && (
             <button
               type="button"
               onClick={() => handleBulkPublish(true)}
@@ -308,6 +315,8 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
             >
               <Eye className="h-4 w-4" /> Publish
             </button>
+            )}
+            {canPublish && (
             <button
               type="button"
               onClick={() => handleBulkPublish(false)}
@@ -316,6 +325,8 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
             >
               <EyeOff className="h-4 w-4" /> Unpublish
             </button>
+            )}
+            {canUpdate && (
             <button
               type="button"
               onClick={() => handleBulkFeatured(true)}
@@ -324,6 +335,8 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
             >
               <Star className="h-4 w-4" /> Feature
             </button>
+            )}
+            {canUpdate && (
             <button
               type="button"
               onClick={() => handleBulkMarquee(true)}
@@ -332,6 +345,8 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
             >
               <Megaphone className="h-4 w-4" /> To Marquee
             </button>
+            )}
+            {canUpdate && (
             <button
               type="button"
               onClick={() => handleBulkMarquee(false)}
@@ -340,6 +355,8 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
             >
               Clear Marquee
             </button>
+            )}
+            {canDelete && (
             <button
               type="button"
               onClick={() =>
@@ -355,6 +372,7 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
             >
               <Trash className="h-4 w-4" /> Delete
             </button>
+            )}
             <button
               type="button"
               onClick={() => setSelectedIds(new Set())}
@@ -589,6 +607,7 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
             <table className="w-full min-w-[1100px]">
               <thead className="border-b border-secondary-200 bg-secondary-50">
                 <tr>
+                  {canSelect && (
                   <th className="w-12 px-3 py-3 text-left">
                     <button
                       type="button"
@@ -605,6 +624,7 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
                       )}
                     </button>
                   </th>
+                  )}
                   <th className="px-3 py-3 text-left text-xs font-bold uppercase tracking-wide text-secondary-600">
                     Image
                   </th>
@@ -636,6 +656,7 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
                       key={item.id}
                       className={`transition-colors ${isSelected ? 'bg-primary-50/70' : 'hover:bg-secondary-50/80'}`}
                     >
+                      {canSelect && (
                       <td className="px-3 py-3">
                         <button
                           type="button"
@@ -646,6 +667,7 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
                           {isSelected ? <CheckSquare className="h-5 w-5" /> : <Square className="h-5 w-5" />}
                         </button>
                       </td>
+                      )}
                       <td className="px-3 py-3">
                         {imageUrl ? (
                           <div className="relative h-14 w-14 overflow-hidden rounded-lg bg-secondary-100">
@@ -697,6 +719,7 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
                       </td>
                       <td className="sticky right-0 z-10 bg-white px-3 py-3 shadow-[-8px_0_12px_-8px_rgba(0,0,0,0.12)]">
                         <div className="flex flex-wrap items-center justify-end gap-1.5">
+                          {canUpdate && (
                           <button
                             type="button"
                             onClick={() => handleToggleFeatured(item)}
@@ -711,6 +734,8 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
                             <Star className="h-3.5 w-3.5" />
                             <span className="hidden lg:inline">{item.isFeatured ? 'Featured' : 'Feature'}</span>
                           </button>
+                          )}
+                          {canUpdate && (
                           <button
                             type="button"
                             onClick={() => handleToggleMarquee(item)}
@@ -731,6 +756,7 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
                               {item.isInMarquee ? 'In Marquee' : 'Marquee'}
                             </span>
                           </button>
+                          )}
                           {onEdit && (
                             <button
                               type="button"
@@ -741,6 +767,7 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
                               Edit
                             </button>
                           )}
+                          {canDelete && (
                           <button
                             type="button"
                             onClick={() =>
@@ -756,6 +783,7 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
                             <Trash2 className="h-3.5 w-3.5" />
                             Delete
                           </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -779,6 +807,7 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
                   }`}
                 >
                   <div className="flex items-start gap-3">
+                    {canSelect && (
                     <button
                       type="button"
                       onClick={() => handleSelectItem(item.id, !isSelected)}
@@ -787,6 +816,7 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
                     >
                       {isSelected ? <CheckSquare className="h-5 w-5" /> : <Square className="h-5 w-5" />}
                     </button>
+                    )}
                     {imageUrl ? (
                       <div className="relative h-14 w-14 overflow-hidden rounded-lg bg-secondary-100 shrink-0">
                         <Image src={imageUrl} alt="" fill className="object-cover" sizes="56px" />
@@ -826,6 +856,7 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
                     </div>
                   </div>
                   <div className="mt-3 grid grid-cols-2 gap-2">
+                    {canUpdate && (
                     <button
                       type="button"
                       onClick={() => handleToggleFeatured(item)}
@@ -835,6 +866,8 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
                       <Star className="h-3.5 w-3.5" />
                       {item.isFeatured ? 'Unfeature' : 'Feature'}
                     </button>
+                    )}
+                    {canUpdate && (
                     <button
                       type="button"
                       onClick={() => handleToggleMarquee(item)}
@@ -844,6 +877,7 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
                       {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Megaphone className="h-3.5 w-3.5" />}
                       Marquee
                     </button>
+                    )}
                     {onEdit && (
                       <button
                         type="button"
@@ -854,6 +888,7 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
                         Edit
                       </button>
                     )}
+                    {canDelete && (
                     <button
                       type="button"
                       onClick={() =>
@@ -869,6 +904,7 @@ export default function NewsTable({ onEdit, onRefresh }: NewsTableProps) {
                       <Trash2 className="h-3.5 w-3.5" />
                       Delete
                     </button>
+                    )}
                   </div>
                 </div>
               )

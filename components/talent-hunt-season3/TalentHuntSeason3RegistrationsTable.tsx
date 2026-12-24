@@ -31,6 +31,8 @@ import { debounce, formatDate } from '@/lib/utils'
 import ConfirmationDialog from '@/components/ui/ConfirmationDialog'
 import SkeletonLoader from '@/components/ui/SkeletonLoader'
 import { toastService } from '@/lib/utils/toast'
+import { canPerform } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 
 const ITEMS_PER_PAGE = 20
 
@@ -92,6 +94,9 @@ function receiptBadgeTone(key: string): 'green' | 'amber' | 'red' | 'gray' | 'bl
 export default function TalentHuntSeason3RegistrationsTable() {
   const [rows, setRows] = useState<TalentHuntSeason3RegistrationResponse[]>([])
   const [loading, setLoading] = useState(true)
+  const canUpdate = canPerform(PERMISSIONS.TALENT_HUNT_UPDATE)
+  const canDelete = canPerform(PERMISSIONS.TALENT_HUNT_DELETE)
+  const canExport = canPerform(PERMISSIONS.TALENT_HUNT_EXPORT)
   const [error, setError] = useState<string | null>(null)
   const [exporting, setExporting] = useState(false)
 
@@ -382,6 +387,7 @@ export default function TalentHuntSeason3RegistrationsTable() {
                   <X className="h-4 w-4" /> Clear filters
                 </button>
               )}
+              {canExport && (
               <button
                 type="button"
                 onClick={handleExportExcel}
@@ -391,6 +397,7 @@ export default function TalentHuntSeason3RegistrationsTable() {
                 {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
                 Export Excel
               </button>
+              )}
               <button
                 type="button"
                 onClick={load}
@@ -587,6 +594,7 @@ export default function TalentHuntSeason3RegistrationsTable() {
                           >
                             <Eye className="h-4 w-4" />
                           </button>
+                          {canDelete && (
                           <button
                             type="button"
                             onClick={() => setConfirmDelete(row)}
@@ -595,6 +603,7 @@ export default function TalentHuntSeason3RegistrationsTable() {
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -724,6 +733,7 @@ export default function TalentHuntSeason3RegistrationsTable() {
               className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm mb-4"
             />
             <div className="flex flex-wrap gap-2">
+              {canUpdate && (
               <button
                 type="button"
                 disabled={verifying}
@@ -732,6 +742,8 @@ export default function TalentHuntSeason3RegistrationsTable() {
               >
                 Mark Verified
               </button>
+              )}
+              {canUpdate && (
               <button
                 type="button"
                 disabled={verifying}
@@ -740,6 +752,7 @@ export default function TalentHuntSeason3RegistrationsTable() {
               >
                 Reject
               </button>
+              )}
               <button
                 type="button"
                 onClick={() => {

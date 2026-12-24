@@ -8,6 +8,8 @@ import { ITSupport } from '@/lib/api/itSupport'
 import { Campus } from '@/lib/api/campuses'
 import UnifiedContactsTable from './UnifiedContactsTable'
 import ContactPersonForm from './ContactPersonForm'
+import { canPerform } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 
 interface ContactPersonsSectionProps {
 	contactPersons: ContactPerson[]
@@ -56,6 +58,7 @@ export default function ContactPersonsSection({
 			{/* Header with Add Button */}
 			<div className="flex items-center justify-between">
 				<h3 className="text-lg font-semibold text-gray-900">Other Contacts</h3>
+				{canPerform(PERMISSIONS.CONTACTS_RESPOND) && (
 				<button
 					onClick={handleAdd}
 					className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
@@ -63,6 +66,7 @@ export default function ContactPersonsSection({
 					<Plus className="w-4 h-4" />
 					Add Contact
 				</button>
+				)}
 			</div>
 
 			{contactPersons.length === 0 ? (
@@ -70,12 +74,14 @@ export default function ContactPersonsSection({
 					<Users className="w-12 h-12 text-gray-400 mx-auto mb-4" />
 					<p className="text-gray-600 mb-2">No contact persons available</p>
 					<p className="text-sm text-gray-500 mb-4">Add contact person information to get started</p>
+					{canPerform(PERMISSIONS.CONTACTS_RESPOND) && (
 					<button
 						onClick={handleAdd}
 						className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
 					>
 						Add Contact
 					</button>
+					)}
 				</div>
 			) : (
 				<UnifiedContactsTable

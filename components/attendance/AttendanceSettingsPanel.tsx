@@ -43,6 +43,8 @@ import type {
   StaffGroupKind,
 } from '@/lib/attendance/types'
 import { formatTime } from '@/lib/utils'
+import { canPerform } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 
 type Tab = 'campuses' | 'groups' | 'staff' | 'calendar'
 
@@ -69,6 +71,16 @@ type AttendanceSettingsPanelProps = {
 }
 
 export default function AttendanceSettingsPanel({ embedded = false }: AttendanceSettingsPanelProps) {
+  const canCreateCampus = canPerform(PERMISSIONS.ATTENDANCE_CAMPUS_CREATE)
+  const canUpdateCampus = canPerform(PERMISSIONS.ATTENDANCE_CAMPUS_UPDATE)
+  const canDeleteCampus = canPerform(PERMISSIONS.ATTENDANCE_CAMPUS_DELETE)
+  const canManageGroups = canPerform(PERMISSIONS.ATTENDANCE_GROUP_MANAGE)
+  const canAssignStaff = canPerform(PERMISSIONS.ATTENDANCE_STAFF_ASSIGN)
+  const canTransferStaff = canPerform(PERMISSIONS.ATTENDANCE_STAFF_TRANSFER)
+  const canRemoveStaff = canPerform(PERMISSIONS.ATTENDANCE_STAFF_REMOVE)
+  const canClearDevice = canPerform(PERMISSIONS.ATTENDANCE_STAFF_CLEAR_DEVICE)
+  const canManageCalendar = canPerform(PERMISSIONS.ATTENDANCE_CALENDAR_MANAGE)
+  const canSaveSettings = canPerform(PERMISSIONS.ATTENDANCE_SETTINGS)
   const [tab, setTab] = useState<Tab>('campuses')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -525,6 +537,7 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                   >
                     Import names from school campuses
                   </button>
+                  {(campusForm.id ? canUpdateCampus : canCreateCampus) && (
                   <button
                     type="button"
                     disabled={saving}
@@ -534,6 +547,7 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                     {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
                     Save campus
                   </button>
+                  )}
                 </div>
               </div>
 
@@ -555,6 +569,7 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                         </p>
                       </div>
                       <div className="flex gap-1">
+                        {canUpdateCampus && (
                         <button
                           type="button"
                           className="rounded-lg border px-2 py-1 text-xs font-semibold"
@@ -571,7 +586,8 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                         >
                           Edit
                         </button>
-                        {c.isActive && (
+                        )}
+                        {canDeleteCampus && c.isActive && (
                           <button
                             type="button"
                             className="rounded-lg border border-rose-200 px-2 py-1 text-xs font-semibold text-rose-700"
@@ -727,6 +743,7 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                     )}
                   </div>
 
+                  {canManageGroups && (
                   <button
                     type="button"
                     disabled={saving}
@@ -735,6 +752,7 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                   >
                     Save group
                   </button>
+                  )}
                 </div>
               </div>
 
@@ -832,6 +850,7 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                     ))}
                   </select>
                 </div>
+                {canAssignStaff && (
                 <button
                   type="button"
                   disabled={saving}
@@ -840,6 +859,7 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                 >
                   Assign to campus
                 </button>
+                )}
               </div>
 
               <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
@@ -882,6 +902,7 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                     ))}
                   </select>
                 </div>
+                {canTransferStaff && (
                 <button
                   type="button"
                   disabled={saving}
@@ -906,6 +927,7 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                 >
                   Transfer
                 </button>
+                )}
               </div>
 
               <div className="space-y-3">
@@ -934,7 +956,7 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2">
-                        {s.deviceBound && (
+                        {canClearDevice && s.deviceBound && (
                           <button
                             type="button"
                             className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xl border border-amber-200 px-3 text-sm font-semibold text-amber-800"
@@ -958,6 +980,7 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                             Clear device
                           </button>
                         )}
+                        {canRemoveStaff && (
                         <button
                           type="button"
                           className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xl border border-rose-200 px-3 text-sm font-semibold text-rose-700"
@@ -974,6 +997,7 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                           <Trash2 className="h-4 w-4" />
                           Remove
                         </button>
+                        )}
                       </div>
                     </div>
                   )
@@ -1019,6 +1043,7 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                     )
                   })}
                 </div>
+                {canSaveSettings && (
                 <button
                   type="button"
                   disabled={saving}
@@ -1028,6 +1053,7 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                   {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
                   Save weekly offs
                 </button>
+                )}
               </div>
 
               <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm sm:p-5">
@@ -1107,6 +1133,7 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                     </label>
                   )}
                 </div>
+                {canManageCalendar && (
                 <button
                   type="button"
                   disabled={saving}
@@ -1116,6 +1143,7 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                   <Plus className="h-4 w-4" />
                   {calendarForm.id ? 'Update entry' : 'Add entry'}
                 </button>
+                )}
 
                 <div className="mt-5 space-y-2">
                   {calendarEntries.map((e) => (
@@ -1134,6 +1162,7 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                         </p>
                       </div>
                       <div className="flex flex-wrap gap-2">
+                        {canManageCalendar && (
                         <button
                           type="button"
                           className="min-h-[40px] rounded-lg border border-gray-200 bg-white px-3 text-xs font-semibold text-gray-700"
@@ -1149,6 +1178,8 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                         >
                           Edit
                         </button>
+                        )}
+                        {canManageCalendar && (
                         <button
                           type="button"
                           className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 text-xs font-semibold text-rose-700"
@@ -1168,6 +1199,7 @@ export default function AttendanceSettingsPanel({ embedded = false }: Attendance
                           <Trash2 className="h-3.5 w-3.5" />
                           Delete
                         </button>
+                        )}
                       </div>
                     </div>
                   ))}

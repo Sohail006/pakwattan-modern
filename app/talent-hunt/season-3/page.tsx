@@ -37,7 +37,7 @@ export const metadata: Metadata = generatePageMetadata({
   description:
     `${TALENT_HUNT_SEASON3_TITLE} — DREAM • DARE • DEVELOP (${TALENT_HUNT_SEASON3_PERIOD}). Six streams: Poetry, Drama & Skit, Storytelling, Science Models, Young Entrepreneurs Pitch, and Sports Gala. Opening 25 July 2026 at Jalal Baba Auditorium, Abbottabad.`,
   keywords:
-    'talent hunt with pak wattan season 3, poetry mushaira 22 august 2026, drama skit, storytelling, science model, young entrepreneurs pitch, sports gala january 2027, pak wattan havelian',
+    'talent hunt with pak wattan season 3, bazm-e-sukhan poetry 15 january 2027, drama skit, storytelling, science model, young entrepreneurs pitch, sports gala january 2027, pak wattan havelian',
   path: '/talent-hunt/season-3',
 })
 

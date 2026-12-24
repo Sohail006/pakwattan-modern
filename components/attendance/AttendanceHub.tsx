@@ -13,7 +13,8 @@ import AdminTodayBoard from '@/components/attendance/AdminTodayBoard'
 import AttendanceReports from '@/components/attendance/AttendanceReports'
 import AttendanceSettingsPanel from '@/components/attendance/AttendanceSettingsPanel'
 import CheckInPanel from '@/components/attendance/CheckInPanel'
-import { getUserRoles } from '@/lib/api/auth'
+import { canPerform, canPerformAny, getUserRoles } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 import { canViewAllStaffAttendance, pickDashboardPath } from '@/lib/roles'
 import { useAttendanceEnrollment } from '@/lib/hooks/useAttendanceEnrollment'
 
@@ -52,17 +53,43 @@ export default function AttendanceHub() {
   const roles = getUserRoles()
   const { loading: enrollmentLoading, enrolled } = useAttendanceEnrollment()
 
-  const canManage = useMemo(() => canViewAllStaffAttendance(roles), [roles])
-  const canReports = canManage
+  const canViewAll = useMemo(() => canViewAllStaffAttendance(roles), [roles])
+  const canBoard =
+    canViewAll &&
+    canPerformAny(
+      PERMISSIONS.ATTENDANCE_VIEW,
+      PERMISSIONS.ATTENDANCE_VERIFY,
+      PERMISSIONS.ATTENDANCE_APPROVE,
+      PERMISSIONS.ATTENDANCE_LEAVE,
+      PERMISSIONS.ATTENDANCE_ABSENT,
+      PERMISSIONS.ATTENDANCE_REJECT,
+      PERMISSIONS.ATTENDANCE_DELETE
+    )
+  const canReports = canViewAll && canPerform(PERMISSIONS.ATTENDANCE_REPORTS)
+  const canSettings =
+    canViewAll &&
+    canPerformAny(
+      PERMISSIONS.ATTENDANCE_MANAGE,
+      PERMISSIONS.ATTENDANCE_SETTINGS,
+      PERMISSIONS.ATTENDANCE_CAMPUS_CREATE,
+      PERMISSIONS.ATTENDANCE_CAMPUS_UPDATE,
+      PERMISSIONS.ATTENDANCE_CAMPUS_DELETE,
+      PERMISSIONS.ATTENDANCE_GROUP_MANAGE,
+      PERMISSIONS.ATTENDANCE_STAFF_ASSIGN,
+      PERMISSIONS.ATTENDANCE_STAFF_TRANSFER,
+      PERMISSIONS.ATTENDANCE_STAFF_REMOVE,
+      PERMISSIONS.ATTENDANCE_STAFF_CLEAR_DEVICE,
+      PERMISSIONS.ATTENDANCE_CALENDAR_MANAGE
+    )
 
   const availableTabs = useMemo(() => {
     const tabs: AttendanceTab[] = []
-    if (canManage) tabs.push('today')
+    if (canBoard) tabs.push('today')
     if (enrolled) tabs.push('me')
     if (canReports) tabs.push('reports')
-    if (canManage) tabs.push('settings')
+    if (canSettings) tabs.push('settings')
     return tabs
-  }, [canManage, canReports, enrolled])
+  }, [canBoard, canReports, canSettings, enrolled])
 
   const requested = (searchParams.get('tab') || '').toLowerCase()
   const requestedTab: AttendanceTab | null =
@@ -87,7 +114,7 @@ export default function AttendanceHub() {
     router.replace(`${pathname}?${params.toString()}`, { scroll: false })
   }
 
-  const canAccessHub = canManage || canReports || enrolled
+  const canAccessHub = canBoard || canReports || canSettings || enrolled
 
   // No manage, no reports, and not enrolled → leave hub
   useEffect(() => {
@@ -178,14 +205,14 @@ export default function AttendanceHub() {
         )}
       </header>
 
-      {tab === 'today' && canManage && <AdminTodayBoard embedded />}
+      {tab === 'today' && canBoard && <AdminTodayBoard embedded />}
       {tab === 'me' && enrolled && (
         <div className="mx-auto max-w-3xl">
           <CheckInPanel />
         </div>
       )}
       {tab === 'reports' && canReports && <AttendanceReports embedded />}
-      {tab === 'settings' && canManage && <AttendanceSettingsPanel embedded />}
+      {tab === 'settings' && canSettings && <AttendanceSettingsPanel embedded />}
     </div>
   )
 }

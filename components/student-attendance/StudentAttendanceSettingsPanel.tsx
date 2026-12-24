@@ -28,17 +28,30 @@ import {
   type VacationRow,
   type WorkingDaysSettings,
 } from '@/lib/api/studentAttendance'
-import { canPerform } from '@/lib/api/auth'
+import { canPerform, canPerformAny } from '@/lib/api/auth'
 import { PERMISSIONS } from '@/lib/types/permissions'
 
 type Tab = 'teachers' | 'calendar'
 
 export default function StudentAttendanceSettingsPanel() {
-  const canManage =
-    canPerform(PERMISSIONS.STUDENT_ATTENDANCE_MANAGE, ['Admin', 'Staff', 'ManagerialStaff']) ||
-    canPerform(PERMISSIONS.SETTINGS_MANAGE, ['Admin', 'Staff'])
+  const canManage = canPerformAny(
+    PERMISSIONS.STUDENT_ATTENDANCE_MANAGE,
+    PERMISSIONS.STUDENT_ATTENDANCE_SETTINGS,
+    PERMISSIONS.STUDENT_ATTENDANCE_CALENDAR,
+    PERMISSIONS.STUDENT_ATTENDANCE_ASSIGN,
+    PERMISSIONS.SETTINGS_UPDATE
+  )
+  const canAssign = canPerformAny(
+    PERMISSIONS.STUDENT_ATTENDANCE_MANAGE,
+    PERMISSIONS.STUDENT_ATTENDANCE_ASSIGN
+  )
+  const canCalendar = canPerformAny(
+    PERMISSIONS.STUDENT_ATTENDANCE_MANAGE,
+    PERMISSIONS.STUDENT_ATTENDANCE_CALENDAR,
+    PERMISSIONS.STUDENT_ATTENDANCE_SETTINGS
+  )
 
-  const [tab, setTab] = useState<Tab>('teachers')
+  const [tab, setTab] = useState<Tab>(canAssign ? 'teachers' : 'calendar')
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(false)
@@ -166,9 +179,9 @@ export default function StudentAttendanceSettingsPanel() {
         <div className="flex gap-2">
           {(
             [
-              ['teachers', 'Class teachers'],
-              ['calendar', 'Calendar'],
-            ] as const
+              ...(canAssign ? ([['teachers', 'Class teachers']] as const) : []),
+              ...(canCalendar ? ([['calendar', 'Calendar']] as const) : []),
+            ]
           ).map(([id, label]) => (
             <button
               key={id}
@@ -200,7 +213,7 @@ export default function StudentAttendanceSettingsPanel() {
         </div>
       )}
 
-      {tab === 'teachers' && (
+      {tab === 'teachers' && canAssign && (
         <div className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
           <p className="text-sm text-gray-600">
             Assign a homeroom teacher so their mark screen locks to one campus / grade / section
@@ -252,6 +265,7 @@ export default function StudentAttendanceSettingsPanel() {
                 </option>
               ))}
             </select>
+            {canAssign && (
             <button
               type="button"
               className="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white"
@@ -275,6 +289,7 @@ export default function StudentAttendanceSettingsPanel() {
             >
               <Plus className="h-4 w-4" /> Assign
             </button>
+            )}
           </div>
           <table className="min-w-full text-sm">
             <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
@@ -294,6 +309,7 @@ export default function StudentAttendanceSettingsPanel() {
                     {a.gradeName} / {a.sectionName}
                   </td>
                   <td className="px-3 py-2 text-right">
+                    {canAssign && (
                     <button
                       type="button"
                       className="text-rose-600"
@@ -305,6 +321,7 @@ export default function StudentAttendanceSettingsPanel() {
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -313,7 +330,7 @@ export default function StudentAttendanceSettingsPanel() {
         </div>
       )}
 
-      {tab === 'calendar' && workingDays && (
+      {tab === 'calendar' && canCalendar && workingDays && (
         <div className="space-y-4 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm">
           <h3 className="font-semibold text-gray-900">Working days (school-wide)</h3>
           <div className="flex flex-wrap gap-3 text-sm">
@@ -340,6 +357,7 @@ export default function StudentAttendanceSettingsPanel() {
               </label>
             ))}
           </div>
+          {canCalendar && (
           <button
             type="button"
             className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white"
@@ -358,6 +376,7 @@ export default function StudentAttendanceSettingsPanel() {
           >
             Save working days
           </button>
+          )}
 
           <div className="border-t pt-4">
             <h3 className="mb-2 font-semibold">Public holidays</h3>

@@ -29,6 +29,8 @@ import {
   postAttendanceAdminAction,
 } from '@/lib/api/attendance'
 import { formatTime, statusClass, statusLabel } from './statusStyles'
+import { canPerform } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 import { karachiToday } from '@/lib/attendance/pakistanDate'
 import { toWhatsAppHref } from '@/lib/contact-utils'
 import type { StaffAssignment } from '@/lib/attendance/types'
@@ -138,6 +140,11 @@ export default function AdminTodayBoard({ embedded = false }: AdminTodayBoardPro
   const [campusId, setCampusId] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [otherDeviceOnly, setOtherDeviceOnly] = useState(false)
+  const canApprove = canPerform(PERMISSIONS.ATTENDANCE_APPROVE)
+  const canLeave = canPerform(PERMISSIONS.ATTENDANCE_LEAVE)
+  const canAbsent = canPerform(PERMISSIONS.ATTENDANCE_ABSENT)
+  const canReject = canPerform(PERMISSIONS.ATTENDANCE_REJECT)
+  const canDelete = canPerform(PERMISSIONS.ATTENDANCE_DELETE)
 
   const refresh = useCallback(async () => {
     setLoading(true)
@@ -657,6 +664,11 @@ export default function AdminTodayBoard({ embedded = false }: AdminTodayBoardPro
                     onAbsent={() => act('MarkAbsent', row)}
                     onReject={() => act('Reject', row)}
                     onDelete={() => removeRecord(row)}
+                    canApprove={canApprove}
+                    canLeave={canLeave}
+                    canAbsent={canAbsent}
+                    canReject={canReject}
+                    canDelete={canDelete}
                   />
                 ))}
               </tbody>
@@ -675,6 +687,11 @@ export default function AdminTodayBoard({ embedded = false }: AdminTodayBoardPro
                 onAbsent={() => act('MarkAbsent', row)}
                 onReject={() => act('Reject', row)}
                 onDelete={() => removeRecord(row)}
+                canApprove={canApprove}
+                canLeave={canLeave}
+                canAbsent={canAbsent}
+                canReject={canReject}
+                canDelete={canDelete}
               />
             ))}
           </div>
@@ -692,6 +709,11 @@ type RowActions = {
   onAbsent: () => void
   onReject: () => void
   onDelete: () => void
+  canApprove: boolean
+  canLeave: boolean
+  canAbsent: boolean
+  canReject: boolean
+  canDelete: boolean
 }
 
 function BoardDesktopRow({
@@ -702,6 +724,11 @@ function BoardDesktopRow({
   onAbsent,
   onReject,
   onDelete,
+  canApprove,
+  canLeave,
+  canAbsent,
+  canReject,
+  canDelete,
 }: RowActions) {
   return (
     <tr className="align-top transition-colors hover:bg-slate-50/70">
@@ -750,6 +777,7 @@ function BoardDesktopRow({
       </td>
       <td className="px-4 py-3">
         <div className="flex flex-wrap gap-1.5">
+          {canApprove && (
           <button
             type="button"
             disabled={busy}
@@ -759,6 +787,8 @@ function BoardDesktopRow({
             <CheckCircle2 className="h-3.5 w-3.5" />
             Approve
           </button>
+          )}
+          {canLeave && (
           <button
             type="button"
             disabled={busy}
@@ -768,6 +798,8 @@ function BoardDesktopRow({
             <Umbrella className="h-3.5 w-3.5" />
             Leave
           </button>
+          )}
+          {canAbsent && (
           <button
             type="button"
             disabled={busy}
@@ -777,7 +809,8 @@ function BoardDesktopRow({
             <UserX className="h-3.5 w-3.5" />
             Absent
           </button>
-          {row.status === 'PendingVerification' && (
+          )}
+          {canReject && row.status === 'PendingVerification' && (
             <button
               type="button"
               disabled={busy}
@@ -788,7 +821,7 @@ function BoardDesktopRow({
               Reject
             </button>
           )}
-          {row.record?.id && (
+          {canDelete && row.record?.id && (
             <button
               type="button"
               disabled={busy}
@@ -813,6 +846,11 @@ function BoardMobileCard({
   onAbsent,
   onReject,
   onDelete,
+  canApprove,
+  canLeave,
+  canAbsent,
+  canReject,
+  canDelete,
 }: RowActions) {
   return (
     <div className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm transition hover:border-slate-300">
@@ -851,6 +889,7 @@ function BoardMobileCard({
         </p>
       )}
       <div className="mt-3 grid grid-cols-2 gap-2">
+        {canApprove && (
         <button
           type="button"
           disabled={busy}
@@ -859,6 +898,8 @@ function BoardMobileCard({
         >
           Approve
         </button>
+        )}
+        {canLeave && (
         <button
           type="button"
           disabled={busy}
@@ -867,6 +908,8 @@ function BoardMobileCard({
         >
           Leave
         </button>
+        )}
+        {canAbsent && (
         <button
           type="button"
           disabled={busy}
@@ -875,7 +918,8 @@ function BoardMobileCard({
         >
           Absent
         </button>
-        {row.status === 'PendingVerification' && (
+        )}
+        {canReject && row.status === 'PendingVerification' && (
           <button
             type="button"
             disabled={busy}
@@ -885,7 +929,7 @@ function BoardMobileCard({
             Reject
           </button>
         )}
-        {row.record?.id && (
+        {canDelete && row.record?.id && (
           <button
             type="button"
             disabled={busy}

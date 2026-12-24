@@ -38,10 +38,28 @@ import {
   type Course,
 } from '@/lib/api/courses'
 import { createTeacher, getTeachers, type TeacherProfile } from '@/lib/api/teachers'
+import { canPerform } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 
 type Tab = 'campuses' | 'sessions' | 'grades' | 'sections' | 'courses'
 
 export default function AcademicStructureHub() {
+  const canCreateCampus = canPerform(PERMISSIONS.CAMPUSES_CREATE)
+  const canUpdateCampus = canPerform(PERMISSIONS.CAMPUSES_UPDATE)
+  const canDeleteCampus = canPerform(PERMISSIONS.CAMPUSES_DELETE)
+  const canCreateSession = canPerform(PERMISSIONS.SESSIONS_CREATE)
+  const canUpdateSession = canPerform(PERMISSIONS.SESSIONS_UPDATE)
+  const canDeleteSession = canPerform(PERMISSIONS.SESSIONS_DELETE)
+  const canCreateGrade = canPerform(PERMISSIONS.GRADES_CREATE)
+  const canUpdateGrade = canPerform(PERMISSIONS.GRADES_UPDATE)
+  const canDeleteGrade = canPerform(PERMISSIONS.GRADES_DELETE)
+  const canCreateSection = canPerform(PERMISSIONS.SECTIONS_CREATE)
+  const canUpdateSection = canPerform(PERMISSIONS.SECTIONS_UPDATE)
+  const canDeleteSection = canPerform(PERMISSIONS.SECTIONS_DELETE)
+  const canCreateCourse = canPerform(PERMISSIONS.COURSES_CREATE)
+  const canUpdateCourse = canPerform(PERMISSIONS.COURSES_UPDATE)
+  const canDeleteCourse = canPerform(PERMISSIONS.COURSES_DELETE)
+  const canCreateTeacher = canPerform(PERMISSIONS.TEACHERS_CREATE)
   const [tab, setTab] = useState<Tab>('campuses')
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
@@ -168,6 +186,7 @@ export default function AcademicStructureHub() {
               value={campusName}
               onChange={(e) => setCampusName(e.target.value)}
             />
+            {canCreateCampus && (
             <button
               type="button"
               className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-2 text-sm text-white"
@@ -181,6 +200,7 @@ export default function AcademicStructureHub() {
             >
               <Plus className="h-4 w-4" /> Add
             </button>
+            )}
           </div>
           <table className="min-w-full text-sm">
             <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
@@ -197,8 +217,9 @@ export default function AcademicStructureHub() {
                     <input
                       className="w-full rounded border px-2 py-1"
                       defaultValue={c.name}
+                      readOnly={!canUpdateCampus}
                       onBlur={async (e) => {
-                        if (e.target.value.trim() === c.name) return
+                        if (!canUpdateCampus || e.target.value.trim() === c.name) return
                         await updateCampus({ id: c.id, name: e.target.value.trim() })
                         await refresh()
                         flash('Campus updated.')
@@ -207,6 +228,7 @@ export default function AcademicStructureHub() {
                   </td>
                   <td className="px-3 py-2">{c.isActive ? 'Yes' : 'No'}</td>
                   <td className="px-3 py-2 text-right">
+                    {canDeleteCampus && (
                     <button
                       type="button"
                       className="text-rose-600"
@@ -217,6 +239,7 @@ export default function AcademicStructureHub() {
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -246,6 +269,7 @@ export default function AcademicStructureHub() {
               value={sessionEnd}
               onChange={(e) => setSessionEnd(e.target.value)}
             />
+            {canCreateSession && (
             <button
               type="button"
               className="rounded-lg bg-emerald-700 px-3 py-2 text-sm text-white"
@@ -269,6 +293,7 @@ export default function AcademicStructureHub() {
             >
               Add
             </button>
+            )}
           </div>
           <table className="min-w-full text-sm">
             <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
@@ -331,6 +356,7 @@ export default function AcademicStructureHub() {
                     </button>
                   </td>
                   <td className="px-3 py-2 text-right">
+                    {canDeleteSession && (
                     <button
                       type="button"
                       className="text-rose-600"
@@ -341,6 +367,7 @@ export default function AcademicStructureHub() {
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -365,6 +392,7 @@ export default function AcademicStructureHub() {
               value={gradeOrder}
               onChange={(e) => setGradeOrder(e.target.value)}
             />
+            {canCreateGrade && (
             <button
               type="button"
               className="rounded-lg bg-emerald-700 px-3 py-2 text-sm text-white"
@@ -382,6 +410,7 @@ export default function AcademicStructureHub() {
             >
               Add
             </button>
+            )}
           </div>
           <table className="min-w-full text-sm">
             <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
@@ -416,6 +445,7 @@ export default function AcademicStructureHub() {
                       />
                     </td>
                     <td className="px-3 py-2 text-right">
+                      {canDeleteGrade && (
                       <button
                         type="button"
                         className="text-rose-600"
@@ -426,6 +456,7 @@ export default function AcademicStructureHub() {
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
+                      )}
                     </td>
                   </tr>
                 ))}
@@ -453,6 +484,7 @@ export default function AcademicStructureHub() {
               value={sectionCapacity}
               onChange={(e) => setSectionCapacity(e.target.value)}
             />
+            {canCreateSection && (
             <button
               type="button"
               className="rounded-lg bg-emerald-700 px-3 py-2 text-sm text-white"
@@ -470,6 +502,7 @@ export default function AcademicStructureHub() {
             >
               Add
             </button>
+            )}
           </div>
           <table className="min-w-full text-sm">
             <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
@@ -501,6 +534,7 @@ export default function AcademicStructureHub() {
                   </td>
                   <td className="px-3 py-2">{s.capacity}</td>
                   <td className="px-3 py-2 text-right">
+                    {canDeleteSection && (
                     <button
                       type="button"
                       className="text-rose-600"
@@ -511,6 +545,7 @@ export default function AcademicStructureHub() {
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -549,6 +584,7 @@ export default function AcademicStructureHub() {
                   </option>
                 ))}
               </select>
+              {canCreateTeacher && (
               <button
                 type="button"
                 className="rounded-lg bg-gray-900 px-3 py-2 text-sm text-white"
@@ -576,6 +612,7 @@ export default function AcademicStructureHub() {
               >
                 Add teacher
               </button>
+              )}
             </div>
           </div>
 
@@ -622,6 +659,7 @@ export default function AcademicStructureHub() {
               value={courseCredits}
               onChange={(e) => setCourseCredits(e.target.value)}
             />
+            {canCreateCourse && (
             <button
               type="button"
               className="rounded-lg bg-emerald-700 px-3 py-2 text-sm text-white"
@@ -646,6 +684,7 @@ export default function AcademicStructureHub() {
             >
               Add
             </button>
+            )}
           </div>
           <table className="min-w-full text-sm">
             <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
@@ -683,6 +722,7 @@ export default function AcademicStructureHub() {
                   <td className="px-3 py-2">{c.grade?.name || c.gradeId}</td>
                   <td className="px-3 py-2">{c.creditHours}</td>
                   <td className="px-3 py-2 text-right">
+                    {canDeleteCourse && (
                     <button
                       type="button"
                       className="text-rose-600"
@@ -693,6 +733,7 @@ export default function AcademicStructureHub() {
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
+                    )}
                   </td>
                 </tr>
               ))}

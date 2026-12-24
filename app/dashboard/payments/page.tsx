@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import FeesHub from '@/components/fees/FeesHub'
-import { getCurrentUser, canPerform } from '@/lib/api/auth'
+import { getCurrentUser, canPerformAny } from '@/lib/api/auth'
 import { PERMISSIONS } from '@/lib/types/permissions'
 
 export default function PaymentsPage() {
@@ -17,11 +17,19 @@ export default function PaymentsPage() {
       router.replace('/login')
       return
     }
-    const ok =
-      canPerform(PERMISSIONS.FEES_VIEW, ['Admin', 'Staff', 'ManagerialStaff']) ||
-      canPerform(PERMISSIONS.FEES_MANAGE, ['Admin', 'Staff', 'ManagerialStaff']) ||
-      canPerform(PERMISSIONS.PAYMENTS_VIEW, ['Admin', 'Staff', 'ManagerialStaff']) ||
-      canPerform(PERMISSIONS.PAYMENTS_MANAGE, ['Admin', 'Staff', 'ManagerialStaff'])
+    const ok = canPerformAny(
+      PERMISSIONS.FEES_VIEW,
+      PERMISSIONS.FEES_MANAGE,
+      PERMISSIONS.FEES_COLLECT,
+      PERMISSIONS.FEES_HEADS,
+      PERMISSIONS.FEES_STRUCTURES,
+      PERMISSIONS.FEES_SETTINGS,
+      PERMISSIONS.FEES_GENERATE,
+      PERMISSIONS.FEES_VERIFY,
+      PERMISSIONS.FEES_CONCESSIONS,
+      PERMISSIONS.PAYMENTS_VIEW,
+      PERMISSIONS.PAYMENTS_MANAGE
+    )
     setAllowed(ok)
     setReady(true)
   }, [router])

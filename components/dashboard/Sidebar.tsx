@@ -32,8 +32,8 @@ import {
 } from 'lucide-react'
 import { SCHOOL_INFO } from '@/lib/constants'
 import { TALENT_HUNT_SEASON3_TITLE } from '@/lib/talent-hunt-season3-data'
-import { logout, canPerform } from '@/lib/api/auth'
-import { userHasMenuRole, pickDashboardPath, userHasAnyNormalizedRole, canViewAllStaffAttendance } from '@/lib/roles'
+import { logout, canPerform, canPerformAny } from '@/lib/api/auth'
+import { userHasMenuRole, pickDashboardPath, canViewAllStaffAttendance } from '@/lib/roles'
 import { PERMISSIONS } from '@/lib/types/permissions'
 import { useAttendanceEnrollment } from '@/lib/hooks/useAttendanceEnrollment'
 
@@ -52,6 +52,8 @@ interface MenuItem {
   icon: React.ReactNode
   roles: string[]
   matchPrefix?: string
+  permission?: string
+  permissions?: string[]
 }
 
 interface MenuGroup {
@@ -74,30 +76,20 @@ export default function Sidebar({
   /** Personal check-in nav: only enrolled users. Managers always see the hub. */
   const showAttendanceNav = canManageAttendance || (!enrollmentLoading && enrolled)
   const showStudentAttendanceNav =
-    canPerform(PERMISSIONS.STUDENT_ATTENDANCE_VIEW, [
-      'Admin',
-      'Staff',
-      'ManagerialStaff',
-      'Teacher',
-    ]) ||
-    canPerform(PERMISSIONS.STUDENT_ATTENDANCE_MARK, [
-      'Admin',
-      'Staff',
-      'ManagerialStaff',
-      'Teacher',
-    ]) ||
-    userHasAnyNormalizedRole(userRoles, 'admin', 'staff', 'managerialstaff', 'teacher')
+    canPerform(PERMISSIONS.STUDENT_ATTENDANCE_VIEW) ||
+    canPerform(PERMISSIONS.STUDENT_ATTENDANCE_MARK)
   const showFeesNav =
-    canPerform(PERMISSIONS.FEES_VIEW, ['Admin', 'Staff', 'ManagerialStaff']) ||
-    canPerform(PERMISSIONS.FEES_MANAGE, ['Admin', 'Staff', 'ManagerialStaff']) ||
-    canPerform(PERMISSIONS.PAYMENTS_VIEW, ['Admin', 'Staff', 'ManagerialStaff']) ||
-    canPerform(PERMISSIONS.PAYMENTS_MANAGE, ['Admin', 'Staff', 'ManagerialStaff']) ||
-    userHasAnyNormalizedRole(userRoles, 'admin', 'staff', 'managerialstaff')
+    canPerform(PERMISSIONS.FEES_VIEW) ||
+    canPerform(PERMISSIONS.FEES_MANAGE) ||
+    canPerform(PERMISSIONS.FEES_COLLECT) ||
+    canPerform(PERMISSIONS.PAYMENTS_VIEW) ||
+    canPerform(PERMISSIONS.PAYMENTS_MANAGE)
   const showExamsNav =
-    canPerform(PERMISSIONS.EXAMS_VIEW, ['Admin', 'Staff', 'ManagerialStaff', 'Teacher']) ||
-    canPerform(PERMISSIONS.EXAMS_MARKS, ['Admin', 'Staff', 'ManagerialStaff', 'Teacher']) ||
-    canPerform(PERMISSIONS.EXAMS_MANAGE, ['Admin', 'Staff', 'ManagerialStaff']) ||
-    userHasAnyNormalizedRole(userRoles, 'admin', 'staff', 'managerialstaff', 'teacher')
+    canPerform(PERMISSIONS.EXAMS_VIEW) ||
+    canPerform(PERMISSIONS.EXAMS_MARKS) ||
+    canPerform(PERMISSIONS.EXAMS_MANAGE) ||
+    canPerform(PERMISSIONS.EXAMS_SESSION_CREATE) ||
+    canPerform(PERMISSIONS.EXAMS_PAPER_CREATE)
 
   const groups: MenuGroup[] = useMemo(
     () => [
@@ -143,24 +135,28 @@ export default function Sidebar({
             href: '/dashboard/students',
             icon: <Users className="w-5 h-5" />,
             roles: ['Admin', 'Teacher', 'Parent'],
+            permission: PERMISSIONS.STUDENTS_VIEW,
           },
           {
             name: 'Teachers',
             href: '/dashboard/teachers',
             icon: <UserCircle className="w-5 h-5" />,
             roles: ['Admin', 'Staff'],
+            permission: PERMISSIONS.TEACHERS_VIEW,
           },
           {
             name: 'Guardians',
             href: '/dashboard/guardians',
             icon: <UserCircle className="w-5 h-5" />,
             roles: ['Admin', 'Staff'],
+            permission: PERMISSIONS.GUARDIANS_VIEW,
           },
           {
             name: 'Users',
             href: '/dashboard/users',
             icon: <Users className="w-5 h-5" />,
             roles: ['Admin', 'Staff'],
+            permission: PERMISSIONS.USERS_VIEW,
           },
         ],
       },
@@ -173,30 +169,35 @@ export default function Sidebar({
             href: '/dashboard/registrations',
             icon: <ClipboardList className="w-5 h-5" />,
             roles: ['Admin', 'Staff'],
+            permission: PERMISSIONS.REGISTRATIONS_VIEW,
           },
           {
             name: 'Admissions',
             href: '/dashboard/admissions',
             icon: <FileText className="w-5 h-5" />,
             roles: ['Admin', 'Staff'],
+            permission: PERMISSIONS.ADMISSIONS_VIEW,
           },
           {
             name: 'Job Applications',
             href: '/dashboard/jobs',
             icon: <Briefcase className="w-5 h-5" />,
             roles: ['Admin', 'Staff'],
+            permission: PERMISSIONS.JOBS_VIEW,
           },
           {
             name: TALENT_HUNT_SEASON3_TITLE,
             href: '/dashboard/talent-hunt-season-3',
             icon: <GraduationCap className="w-5 h-5" />,
             roles: ['Admin', 'Staff'],
+            permission: PERMISSIONS.TALENT_HUNT_VIEW,
           },
           {
             name: 'Pakians Faculty',
             href: '/dashboard/pakians-faculty',
             icon: <Users className="w-5 h-5" />,
             roles: ['Admin', 'Staff'],
+            permission: PERMISSIONS.FACULTY_VIEW,
           },
         ],
       },
@@ -292,30 +293,39 @@ export default function Sidebar({
             icon: <GraduationCap className="w-5 h-5" />,
             roles: ['Admin', 'Staff', 'ManagerialStaff'],
             matchPrefix: '/dashboard/academic-structure',
+            permissions: [
+              PERMISSIONS.COURSES_VIEW,
+              PERMISSIONS.SECTIONS_VIEW,
+              PERMISSIONS.CAMPUSES_VIEW,
+            ],
           },
           {
             name: 'Admission Settings',
             href: '/dashboard/admission-settings',
             icon: <Sliders className="w-5 h-5" />,
             roles: ['Admin', 'ManagerialStaff'],
+            permission: PERMISSIONS.SETTINGS_ADMISSION,
           },
           {
             name: 'Model Papers',
             href: '/dashboard/test-syllabus',
             icon: <FileText className="w-5 h-5" />,
             roles: ['Admin', 'Staff', 'ManagerialStaff'],
+            permission: PERMISSIONS.TEST_SYLLABUS_VIEW,
           },
           {
             name: 'Contact Messages',
             href: '/dashboard/contact-messages',
             icon: <Inbox className="w-5 h-5" />,
             roles: ['Admin', 'Staff'],
+            permission: PERMISSIONS.CONTACTS_VIEW,
           },
           {
             name: 'Contacts directory',
             href: '/dashboard/contacts',
             icon: <Mail className="w-5 h-5" />,
             roles: ['Admin', 'Staff'],
+            permission: PERMISSIONS.CONTACTS_VIEW,
           },
         ],
       },
@@ -328,18 +338,21 @@ export default function Sidebar({
             href: '/dashboard/news',
             icon: <Newspaper className="w-5 h-5" />,
             roles: ['Admin', 'Staff', 'ManagerialStaff'],
+            permission: PERMISSIONS.NEWS_VIEW,
           },
           {
             name: 'Video Gallery',
             href: '/dashboard/video-gallery',
             icon: <Video className="w-5 h-5" />,
             roles: ['Admin', 'Staff', 'ManagerialStaff'],
+            permission: PERMISSIONS.VIDEO_GALLERY_VIEW,
           },
           {
             name: 'Events',
             href: '/dashboard/events',
             icon: <Calendar className="w-5 h-5" />,
             roles: ['Admin', 'Staff', 'ManagerialStaff'],
+            permission: PERMISSIONS.EVENTS_VIEW,
           },
         ],
       },
@@ -353,6 +366,7 @@ export default function Sidebar({
             icon: <BarChart3 className="w-5 h-5" />,
             roles: ['Admin', 'Staff', 'ManagerialStaff'],
             matchPrefix: '/dashboard/reports',
+            permission: PERMISSIONS.REPORTS_VIEW,
           },
           {
             name: 'Login credentials',
@@ -360,6 +374,7 @@ export default function Sidebar({
             icon: <Shield className="w-5 h-5" />,
             roles: ['Admin', 'Staff', 'ManagerialStaff'],
             matchPrefix: '/dashboard/reports/login-credentials',
+            permission: PERMISSIONS.REPORTS_VIEW,
           },
           {
             name: 'Notifications',
@@ -379,6 +394,7 @@ export default function Sidebar({
             icon: <Settings className="w-5 h-5" />,
             roles: ['Admin', 'Staff', 'ManagerialStaff'],
             matchPrefix: '/dashboard/settings',
+            permission: PERMISSIONS.SETTINGS_VIEW,
           },
           {
             name: 'Exam settings',
@@ -386,6 +402,7 @@ export default function Sidebar({
             icon: <BookOpenCheck className="w-5 h-5" />,
             roles: ['Admin', 'Staff', 'ManagerialStaff'],
             matchPrefix: '/dashboard/settings/examination',
+            permissions: [PERMISSIONS.EXAMS_SETTINGS, PERMISSIONS.EXAMS_MANAGE, PERMISSIONS.SETTINGS_VIEW],
           },
           {
             name: 'Attendance settings',
@@ -393,6 +410,7 @@ export default function Sidebar({
             icon: <ClipboardCheck className="w-5 h-5" />,
             roles: ['Admin', 'Staff', 'ManagerialStaff'],
             matchPrefix: '/dashboard/settings/attendance',
+            permissions: [PERMISSIONS.ATTENDANCE_SETTINGS, PERMISSIONS.ATTENDANCE_MANAGE],
           },
           {
             name: 'Permissions',
@@ -418,9 +436,11 @@ export default function Sidebar({
       groups
         .map((g) => ({
           ...g,
-          items: g.items.filter((item) =>
-            item.roles.some((role) => userHasMenuRole(userRoles, role))
-          ),
+          items: g.items.filter((item) => {
+            if (item.permissions?.length) return canPerformAny(...item.permissions)
+            if (item.permission) return canPerform(item.permission)
+            return item.roles.some((role) => userHasMenuRole(userRoles, role))
+          }),
         }))
         .filter((g) => g.items.length > 0),
     [groups, userRoles]

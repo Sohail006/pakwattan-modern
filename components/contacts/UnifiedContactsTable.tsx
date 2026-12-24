@@ -9,6 +9,8 @@ import { Campus } from '@/lib/api/campuses'
 import ConfirmationDialog from '@/components/ui/ConfirmationDialog'
 import BulkActionsToolbar from './BulkActionsToolbar'
 import { toastService } from '@/lib/utils/toast'
+import { canPerform } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 
 interface UnifiedContactsTableProps {
 	itSupport: ITSupport[]
@@ -49,6 +51,8 @@ export default function UnifiedContactsTable({
 	onRefresh,
 	onEdit
 }: UnifiedContactsTableProps) {
+	const canUpdate = canPerform(PERMISSIONS.CONTACTS_RESPOND)
+	const canDelete = canPerform(PERMISSIONS.CONTACTS_DELETE)
 	const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set())
 	const [deletingId, setDeletingId] = useState<number | null>(null)
 	const [confirmDialog, setConfirmDialog] = useState<{
@@ -343,7 +347,7 @@ export default function UnifiedContactsTable({
 								{contact.campus && <p className="truncate" title={contact.campus}>🏫 {contact.campus}</p>}
 							</div>
 							<div className="flex items-center gap-2 flex-wrap">
-								{onEdit && (
+								{onEdit && canUpdate && (
 									<button
 										onClick={() => onEdit(contact.original, contact.type)}
 										className="p-2 text-blue-600 hover:bg-blue-50 rounded transition-colors"
@@ -386,6 +390,7 @@ export default function UnifiedContactsTable({
 								>
 									<Copy className="w-4 h-4" />
 								</button>
+								{canDelete && (
 								<button
 									onClick={() => handleDelete(contact)}
 									className="p-2 text-red-600 hover:bg-red-50 rounded transition-colors"
@@ -393,6 +398,7 @@ export default function UnifiedContactsTable({
 								>
 									<Trash2 className="w-4 h-4" />
 								</button>
+								)}
 							</div>
 						</div>
 					)
@@ -541,7 +547,7 @@ export default function UnifiedContactsTable({
 												>
 													<Copy className="w-4 h-4" />
 												</button>
-												{onEdit && (
+												{onEdit && canUpdate && (
 													<button
 														onClick={() => onEdit(contact.original, contact.type)}
 														className="text-blue-600 hover:text-blue-900 p-1 rounded hover:bg-blue-50 transition-colors"
@@ -551,6 +557,7 @@ export default function UnifiedContactsTable({
 														<Edit className="w-4 h-4" />
 													</button>
 												)}
+												{canDelete && (
 												<button
 													onClick={() => handleDelete(contact)}
 													disabled={deletingId === contact.id}
@@ -564,6 +571,7 @@ export default function UnifiedContactsTable({
 														<Trash2 className="w-4 h-4" />
 													)}
 												</button>
+												)}
 											</div>
 										</td>
 									</tr>

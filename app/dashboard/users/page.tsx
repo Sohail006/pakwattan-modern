@@ -55,6 +55,7 @@ export default function UsersManagementPage() {
   const canUpdateUsers = canPerform(PERMISSIONS.USERS_UPDATE, ['Admin', 'Staff'])
   const canActivateUsers = canPerform(PERMISSIONS.USERS_ACTIVATE, ['Admin', 'Staff'])
   const canDeactivateUsers = canPerform(PERMISSIONS.USERS_DEACTIVATE, ['Admin', 'Staff'])
+  const canResetPassword = canPerform(PERMISSIONS.USERS_RESET_PASSWORD, ['Admin', 'Staff'])
 
   const loadUsers = useCallback(async () => {
     try {
@@ -529,7 +530,7 @@ export default function UsersManagementPage() {
                                     <Edit className="w-5 h-5" />
                                   </button>
                                 )}
-                                {canUpdateUsers && (
+                                {canResetPassword && (
                                   <button
                                     onClick={() => openResetPassword(user)}
                                     className="no-touch-target text-amber-600 hover:text-amber-700 p-2 rounded-lg hover:bg-amber-50 transition-colors"
@@ -656,7 +657,7 @@ export default function UsersManagementPage() {
                         Edit
                       </button>
                     )}
-                    {canUpdateUsers && (
+                    {canResetPassword && (
                       <button
                         type="button"
                         onClick={() => openResetPassword(user)}

@@ -3,8 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2, Plus, Trash2 } from 'lucide-react'
-import { canPerform, getCurrentUser, getUserRoles } from '@/lib/api/auth'
-import { userHasAnyNormalizedRole } from '@/lib/roles'
+import { canPerform, canPerformAny, getCurrentUser } from '@/lib/api/auth'
 import { PERMISSIONS } from '@/lib/types/permissions'
 import { getCampuses, type Campus } from '@/lib/api/campuses'
 import { listExamSessions, type ExamSession } from '@/lib/api/exams'
@@ -31,6 +30,7 @@ export default function ExaminationSettingsPage() {
   const [success, setSuccess] = useState('')
   const [loading, setLoading] = useState(true)
   const [denied, setDenied] = useState(false)
+  const canEditSettings = canPerformAny(PERMISSIONS.EXAMS_SETTINGS, PERMISSIONS.EXAMS_MANAGE)
 
   const [setting, setSetting] = useState<ExaminationSetting | null>(null)
   const [passPct, setPassPct] = useState('33')
@@ -58,11 +58,10 @@ export default function ExaminationSettingsPage() {
       router.replace('/login')
       return
     }
-    const roles = getUserRoles()
     const allowed =
-      canPerform(PERMISSIONS.EXAMS_MANAGE, ['Admin', 'Staff', 'ManagerialStaff']) ||
-      canPerform(PERMISSIONS.SETTINGS_VIEW, ['Admin', 'Staff', 'ManagerialStaff']) ||
-      userHasAnyNormalizedRole(roles, 'admin', 'staff', 'managerialstaff')
+      canPerform(PERMISSIONS.EXAMS_SETTINGS) ||
+      canPerform(PERMISSIONS.EXAMS_MANAGE) ||
+      canPerform(PERMISSIONS.SETTINGS_VIEW)
     if (!allowed) {
       setDenied(true)
       setLoading(false)
@@ -180,6 +179,7 @@ export default function ExaminationSettingsPage() {
               onChange={(e) => setDecimals(e.target.value)}
             />
           </label>
+          {canEditSettings && (
           <button
             type="button"
             className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white"
@@ -199,6 +199,7 @@ export default function ExaminationSettingsPage() {
           >
             Save defaults
           </button>
+          )}
           {setting && (
             <p className="text-xs text-gray-500">Active setting id: {setting.id || 'defaults (unsaved)'}</p>
           )}
@@ -239,6 +240,7 @@ export default function ExaminationSettingsPage() {
               <input type="checkbox" checked={isPass} onChange={(e) => setIsPass(e.target.checked)} />
               Pass
             </label>
+            {canEditSettings && (
             <button
               type="button"
               className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-2 text-sm text-white"
@@ -261,6 +263,7 @@ export default function ExaminationSettingsPage() {
             >
               <Plus className="h-4 w-4" /> Add
             </button>
+            )}
           </div>
           <table className="min-w-full text-sm">
             <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
@@ -282,6 +285,7 @@ export default function ExaminationSettingsPage() {
                   <td className="px-3 py-2">{s.gradePoint ?? '—'}</td>
                   <td className="px-3 py-2">{s.isPass ? 'Yes' : 'No'}</td>
                   <td className="px-3 py-2 text-right">
+                    {canEditSettings && (
                     <button
                       type="button"
                       className="text-rose-600"
@@ -292,6 +296,7 @@ export default function ExaminationSettingsPage() {
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -353,6 +358,7 @@ export default function ExaminationSettingsPage() {
               value={remarkText}
               onChange={(e) => setRemarkText(e.target.value)}
             />
+            {canEditSettings && (
             <button
               type="button"
               className="rounded-lg bg-emerald-700 px-3 py-2 text-sm text-white"
@@ -375,6 +381,7 @@ export default function ExaminationSettingsPage() {
             >
               Add rule
             </button>
+            )}
           </div>
           <ul className="space-y-2 text-sm">
             {rules.map((r) => (
@@ -386,6 +393,7 @@ export default function ExaminationSettingsPage() {
                   {r.examSessionTitle} · fail≥{r.failedSubjectCount} · {r.minPercentage}–
                   {r.maxPercentage}% · {r.remarkText}
                 </span>
+                {canEditSettings && (
                 <button
                   type="button"
                   className="text-rose-600"
@@ -396,6 +404,7 @@ export default function ExaminationSettingsPage() {
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
+                )}
               </li>
             ))}
           </ul>

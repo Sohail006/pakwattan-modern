@@ -47,7 +47,11 @@ export default function PermissionsManagementPage() {
       return
     }
 
-    if (!hasPermission(PERMISSIONS.PERMISSIONS_MANAGE)) {
+    if (
+      !hasPermission(PERMISSIONS.PERMISSIONS_MANAGE) &&
+      !hasPermission(PERMISSIONS.PERMISSIONS_ASSIGN) &&
+      !hasPermission(PERMISSIONS.PERMISSIONS_VIEW)
+    ) {
       setAuthError('You do not have permission to manage permissions.')
       setCheckingAuth(false)
       setTimeout(() => {

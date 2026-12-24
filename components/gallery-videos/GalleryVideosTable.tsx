@@ -11,6 +11,8 @@ import {
 } from '@/lib/api/galleryVideos'
 import ConfirmationDialog from '@/components/ui/ConfirmationDialog'
 import { formatDate } from '@/lib/utils'
+import { canPerform } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 
 interface GalleryVideosTableProps {
   onEdit: (video: GalleryVideo) => void
@@ -19,6 +21,9 @@ interface GalleryVideosTableProps {
 }
 
 export default function GalleryVideosTable({ onEdit, onAdd, refreshKey }: GalleryVideosTableProps) {
+  const canCreate = canPerform(PERMISSIONS.VIDEO_GALLERY_CREATE)
+  const canUpdate = canPerform(PERMISSIONS.VIDEO_GALLERY_UPDATE)
+  const canDelete = canPerform(PERMISSIONS.VIDEO_GALLERY_DELETE)
   const [videos, setVideos] = useState<GalleryVideo[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -108,10 +113,12 @@ export default function GalleryVideosTable({ onEdit, onAdd, refreshKey }: Galler
             <option value="draft">Draft</option>
           </select>
         </div>
+        {canCreate && (
         <button type="button" onClick={onAdd} className="btn-primary inline-flex items-center gap-2 min-h-[44px]">
           <Plus className="h-4 w-4" />
           Add YouTube Video
         </button>
+        )}
       </div>
 
       {error && (
@@ -195,6 +202,7 @@ export default function GalleryVideosTable({ onEdit, onAdd, refreshKey }: Galler
                         >
                           <ExternalLink className="h-4 w-4" />
                         </a>
+                        {canUpdate && (
                         <button
                           type="button"
                           onClick={() => onEdit(video)}
@@ -203,6 +211,8 @@ export default function GalleryVideosTable({ onEdit, onAdd, refreshKey }: Galler
                         >
                           <Edit className="h-4 w-4" />
                         </button>
+                        )}
+                        {canDelete && (
                         <button
                           type="button"
                           onClick={() => setDeleteTarget(video)}
@@ -211,6 +221,7 @@ export default function GalleryVideosTable({ onEdit, onAdd, refreshKey }: Galler
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -274,6 +285,7 @@ export default function GalleryVideosTable({ onEdit, onAdd, refreshKey }: Galler
                     <ExternalLink className="h-4 w-4" />
                     Open
                   </a>
+                  {canUpdate && (
                   <button
                     type="button"
                     onClick={() => onEdit(video)}
@@ -282,6 +294,8 @@ export default function GalleryVideosTable({ onEdit, onAdd, refreshKey }: Galler
                     <Edit className="h-4 w-4" />
                     Edit
                   </button>
+                  )}
+                  {canDelete && (
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(video)}
@@ -290,6 +304,7 @@ export default function GalleryVideosTable({ onEdit, onAdd, refreshKey }: Galler
                     <Trash2 className="h-4 w-4" />
                     Delete
                   </button>
+                  )}
                 </div>
               </div>
             ))}

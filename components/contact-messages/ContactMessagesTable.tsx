@@ -26,10 +26,14 @@ import {
 import { formatDate } from '@/lib/utils'
 import { toastService } from '@/lib/utils/toast'
 import ConfirmationDialog from '@/components/ui/ConfirmationDialog'
+import { canPerform } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 
 type FilterStatus = 'all' | 'read' | 'unread'
 
 export default function ContactMessagesTable() {
+  const canRespond = canPerform(PERMISSIONS.CONTACTS_RESPOND)
+  const canDelete = canPerform(PERMISSIONS.CONTACTS_DELETE)
   const [contacts, setContacts] = useState<Contact[]>([])
   const [filteredContacts, setFilteredContacts] = useState<Contact[]>([])
   const [loading, setLoading] = useState(true)
@@ -370,6 +374,7 @@ export default function ContactMessagesTable() {
                       >
                         <FileText className="w-4 h-4" />
                       </button>
+                      {canRespond && (
                       <button
                         type="button"
                         onClick={() => handleToggleRead(contact)}
@@ -385,6 +390,8 @@ export default function ContactMessagesTable() {
                           <Eye className="w-4 h-4" />
                         )}
                       </button>
+                      )}
+                      {canDelete && (
                       <button
                         type="button"
                         onClick={() => handleDelete(contact)}
@@ -398,6 +405,7 @@ export default function ContactMessagesTable() {
                           <Trash2 className="w-4 h-4" />
                         )}
                       </button>
+                      )}
                     </div>
                   </td>
                 </tr>
@@ -484,6 +492,7 @@ export default function ContactMessagesTable() {
                   <FileText className="w-4 h-4" />
                   View
                 </button>
+                {canRespond && (
                 <button
                   type="button"
                   onClick={() => handleToggleRead(contact)}
@@ -499,6 +508,8 @@ export default function ContactMessagesTable() {
                   )}
                   {contact.isRead ? 'Unread' : 'Read'}
                 </button>
+                )}
+                {canDelete && (
                 <button
                   type="button"
                   onClick={() => handleDelete(contact)}
@@ -512,6 +523,7 @@ export default function ContactMessagesTable() {
                   )}
                   Delete
                 </button>
+                )}
               </div>
             </div>
           ))

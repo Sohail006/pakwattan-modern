@@ -253,6 +253,9 @@ export default function AdmissionsPage() {
     setIsViewModalOpen(true)
   }
 
+  const canUpdate = canPerform(PERMISSIONS.ADMISSIONS_UPDATE)
+  const canDelete = canPerform(PERMISSIONS.ADMISSIONS_DELETE)
+
   const handleEdit = (student: Student) => {
     setEditingStudent(student)
     setIsFormOpen(true)
@@ -635,6 +638,7 @@ export default function AdmissionsPage() {
                               >
                                 <Eye className="w-5 h-5" />
                               </button>
+                              {canUpdate && (
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -647,6 +651,8 @@ export default function AdmissionsPage() {
                               >
                                 <Edit className="w-5 h-5" />
                               </button>
+                              )}
+                              {canDelete && (
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -659,6 +665,7 @@ export default function AdmissionsPage() {
                               >
                                 <Trash2 className="w-5 h-5" />
                               </button>
+                              )}
                             </>
                           )}
                         </div>
@@ -738,6 +745,7 @@ export default function AdmissionsPage() {
                       <Eye className="w-4 h-4" />
                       View
                     </button>
+                    {canUpdate && (
                     <button
                       type="button"
                       onClick={() => handleEdit(student)}
@@ -747,6 +755,8 @@ export default function AdmissionsPage() {
                       <Edit className="w-4 h-4" />
                       Edit
                     </button>
+                    )}
+                    {canDelete && (
                     <button
                       type="button"
                       onClick={() => handleDelete(student.id)}
@@ -760,6 +770,7 @@ export default function AdmissionsPage() {
                       )}
                       Delete
                     </button>
+                    )}
                   </div>
                 </div>
               )

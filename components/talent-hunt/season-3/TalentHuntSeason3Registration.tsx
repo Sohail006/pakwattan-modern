@@ -29,7 +29,11 @@ type InstitutionFieldErrors = Partial<Record<'focalPersonMobile', string>>
 const grades = [
   'Grade 1', 'Grade 2', 'Grade 3', 'Grade 4', 'Grade 5', 'Grade 6',
   'Grade 7', 'Grade 8', 'Grade 9', 'Grade 10', 'Grade 11', 'Grade 12',
+  'BS / University',
 ]
+
+const POETRY_CONTEST = 'Poetry Competition / Mushaira'
+const poetryGrades = ['Grade 9', 'Grade 10', 'Grade 11', 'Grade 12', 'BS / University']
 
 function tabFromHash(hash: string): Tab {
   const normalized = hash.toLowerCase()
@@ -135,8 +139,21 @@ export default function TalentHuntSeason3Registration() {
       setParticipant((p) => ({ ...p, [name]: maskPakistanPhoneNumber(value) }))
       return
     }
-    setParticipant((p) => ({ ...p, [name]: value }))
+    setParticipant((p) => {
+      const next = { ...p, [name]: value }
+      if (
+        name === 'contestCategory' &&
+        value === POETRY_CONTEST &&
+        next.grade &&
+        !poetryGrades.includes(next.grade)
+      ) {
+        next.grade = ''
+      }
+      return next
+    })
   }
+
+  const availableGrades = participant.contestCategory === POETRY_CONTEST ? poetryGrades : grades
 
   useEffect(() => {
     if (!showHouseField && participant.house) {
@@ -394,7 +411,7 @@ export default function TalentHuntSeason3Registration() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-semibold text-gray-700 mb-1">Grade *</label>
+                    <label className="block text-sm font-semibold text-gray-700 mb-1">Class / Level *</label>
                     <select
                       name="grade"
                       required
@@ -402,11 +419,16 @@ export default function TalentHuntSeason3Registration() {
                       onChange={handleParticipantChange}
                       className="w-full px-3 py-2.5 border border-gray-300 rounded-lg min-h-[44px] bg-white"
                     >
-                      <option value="">Select Grade</option>
-                      {grades.map((g) => (
+                      <option value="">Select class or level</option>
+                      {availableGrades.map((g) => (
                         <option key={g} value={g}>{g}</option>
                       ))}
                     </select>
+                    {participant.contestCategory === POETRY_CONTEST && (
+                      <p className="mt-1 text-xs text-gray-500">
+                        Bazm-e-Sukhan is open for Matric, Inter, and BS students.
+                      </p>
+                    )}
                   </div>
                   <div>
                     <label className="block text-sm font-semibold text-gray-700 mb-1">School Name *</label>
@@ -458,7 +480,7 @@ export default function TalentHuntSeason3Registration() {
                         <optgroup key={group} label={group}>
                           {contests.map((contest) => (
                             <option key={contest.value} value={contest.value}>
-                              {contest.value} — {contest.date}
+                              {'label' in contest && contest.label ? contest.label : contest.value} — {contest.date}
                             </option>
                           ))}
                         </optgroup>

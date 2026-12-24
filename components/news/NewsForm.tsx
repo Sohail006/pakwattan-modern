@@ -6,6 +6,8 @@ import { News, CreateNewsRequest, UpdateNewsRequest, createNews, updateNews } fr
 import FormField from '@/components/ui/FormField'
 import NewsImageUpload from '@/components/news/NewsImageUpload'
 import RichTextEditor from '@/components/ui/RichTextEditor'
+import { canPerform } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 
 interface NewsFormProps {
   news?: News | null
@@ -319,6 +321,7 @@ export default function NewsForm({ news, mode, onClose, onSuccess }: NewsFormPro
 
           {/* Checkboxes */}
           <div className="space-y-3">
+            {canPerform(PERMISSIONS.NEWS_PUBLISH) && (
             <label className="flex items-center space-x-3 cursor-pointer">
               <input
                 type="checkbox"
@@ -328,6 +331,7 @@ export default function NewsForm({ news, mode, onClose, onSuccess }: NewsFormPro
               />
               <span className="text-sm font-medium text-gray-700">Published (visible on frontend)</span>
             </label>
+            )}
 
             <label className="flex items-center space-x-3 cursor-pointer">
               <input

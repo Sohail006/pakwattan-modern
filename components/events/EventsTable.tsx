@@ -7,6 +7,8 @@ import { formatDate, formatTime } from '@/lib/utils'
 import ConfirmationDialog from '@/components/ui/ConfirmationDialog'
 import Image from 'next/image'
 import { getApiBaseUrl } from '@/lib/config'
+import { canPerform } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 
 interface EventsTableProps {
   onEdit?: (event: Event) => void
@@ -26,6 +28,7 @@ const EVENT_CATEGORIES = [
 ]
 
 export default function EventsTable({ onEdit, onRefresh }: EventsTableProps) {
+  const canDelete = canPerform(PERMISSIONS.EVENTS_DELETE)
   const [events, setEvents] = useState<Event[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -324,6 +327,7 @@ export default function EventsTable({ onEdit, onRefresh }: EventsTableProps) {
                               <Edit className="w-4 h-4" />
                             </button>
                           )}
+                          {canDelete && (
                           <button
                             onClick={() => setDeleteConfirm({
                               isOpen: true,
@@ -335,6 +339,7 @@ export default function EventsTable({ onEdit, onRefresh }: EventsTableProps) {
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -417,6 +422,7 @@ export default function EventsTable({ onEdit, onRefresh }: EventsTableProps) {
                         Edit
                       </button>
                     )}
+                    {canDelete && (
                     <button
                       type="button"
                       onClick={() =>
@@ -433,6 +439,7 @@ export default function EventsTable({ onEdit, onRefresh }: EventsTableProps) {
                       <Trash2 className="w-4 h-4" />
                       Delete
                     </button>
+                    )}
                   </div>
                 </div>
               )

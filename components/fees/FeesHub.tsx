@@ -30,6 +30,8 @@ import {
   type FeeSetting,
   type FeeStructure,
 } from '@/lib/api/fees'
+import { canPerform } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 
 type Tab = 'heads' | 'structures' | 'settings' | 'generate' | 'verify' | 'today' | 'concessions'
 
@@ -70,18 +72,33 @@ export default function FeesHub() {
   const [payMethod, setPayMethod] = useState(4)
   const [payLate, setPayLate] = useState(false)
 
+  const canViewFees = canPerform(PERMISSIONS.FEES_VIEW) || canPerform(PERMISSIONS.FEES_MANAGE)
+  const canHeads = canPerform(PERMISSIONS.FEES_HEADS)
+  const canStructures = canPerform(PERMISSIONS.FEES_STRUCTURES)
+  const canFeeSettings = canPerform(PERMISSIONS.FEES_SETTINGS)
+  const canGenerate = canPerform(PERMISSIONS.FEES_GENERATE)
+  const canVerifyPay = canPerform(PERMISSIONS.FEES_VERIFY) || canPerform(PERMISSIONS.FEES_COLLECT)
+  const canConcessions = canPerform(PERMISSIONS.FEES_CONCESSIONS)
+
   const tabs: { id: Tab; label: string }[] = useMemo(
-    () => [
-      { id: 'heads', label: 'Fee heads' },
-      { id: 'structures', label: 'Structures' },
-      { id: 'settings', label: 'Settings' },
-      { id: 'generate', label: 'Generate' },
-      { id: 'verify', label: 'Verify pay' },
-      { id: 'today', label: 'Today' },
-      { id: 'concessions', label: 'Concessions' },
-    ],
-    []
+    () =>
+      [
+        { id: 'heads' as const, label: 'Fee heads', show: canViewFees || canHeads },
+        { id: 'structures' as const, label: 'Structures', show: canViewFees || canStructures },
+        { id: 'settings' as const, label: 'Settings', show: canViewFees || canFeeSettings },
+        { id: 'generate' as const, label: 'Generate', show: canGenerate },
+        { id: 'verify' as const, label: 'Verify pay', show: canVerifyPay },
+        { id: 'today' as const, label: 'Today', show: canVerifyPay || canViewFees },
+        { id: 'concessions' as const, label: 'Concessions', show: canConcessions || canViewFees },
+      ].filter((item) => item.show),
+    [canViewFees, canHeads, canStructures, canFeeSettings, canGenerate, canVerifyPay, canConcessions]
   )
+
+  useEffect(() => {
+    if (tabs.length > 0 && !tabs.some((item) => item.id === tab)) {
+      setTab(tabs[0].id)
+    }
+  }, [tabs, tab])
 
   const [concessionTitle, setConcessionTitle] = useState('Sibling discount')
   const [concessionValue, setConcessionValue] = useState('10')
@@ -290,6 +307,7 @@ export default function FeesHub() {
                   value={newHeadCode}
                   onChange={(e) => setNewHeadCode(e.target.value.toUpperCase())}
                 />
+                {canHeads && (
                 <button
                   type="button"
                   className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white"
@@ -315,6 +333,7 @@ export default function FeesHub() {
                 >
                   <Plus className="h-4 w-4" /> Add
                 </button>
+                )}
               </div>
               <table className="min-w-full text-sm">
                 <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
@@ -332,6 +351,7 @@ export default function FeesHub() {
                       <td className="px-3 py-2">{h.code}</td>
                       <td className="px-3 py-2">{h.nature === 1 ? 'One-time' : 'Recurring'}</td>
                       <td className="px-3 py-2 text-right">
+                        {canHeads && (
                         <button
                           type="button"
                           className="text-rose-600 hover:text-rose-800"
@@ -343,6 +363,7 @@ export default function FeesHub() {
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -372,6 +393,7 @@ export default function FeesHub() {
                   value={structAmount}
                   onChange={(e) => setStructAmount(e.target.value)}
                 />
+                {canStructures && (
                 <button
                   type="button"
                   className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white"
@@ -395,6 +417,7 @@ export default function FeesHub() {
                 >
                   Add amount
                 </button>
+                )}
               </div>
               <table className="min-w-full text-sm">
                 <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
@@ -440,6 +463,7 @@ export default function FeesHub() {
                         />
                       </td>
                       <td className="px-3 py-2 text-right">
+                        {canStructures && (
                         <button
                           type="button"
                           className="text-rose-600"
@@ -450,6 +474,7 @@ export default function FeesHub() {
                         >
                           <Trash2 className="h-4 w-4" />
                         </button>
+                        )}
                       </td>
                     </tr>
                   ))}
@@ -530,6 +555,7 @@ export default function FeesHub() {
                   />
                 </label>
               </div>
+              {canFeeSettings && (
               <button
                 type="button"
                 className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white"
@@ -550,6 +576,7 @@ export default function FeesHub() {
               >
                 Save settings
               </button>
+              )}
               <div>
                 <h3 className="mb-2 text-sm font-semibold text-gray-800">Periods</h3>
                 <div className="flex flex-wrap gap-2">
@@ -624,6 +651,7 @@ export default function FeesHub() {
                       )
                     })}
                 </div>
+                {canGenerate && (
                 <button
                   type="button"
                   className="mt-4 rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white"
@@ -649,6 +677,7 @@ export default function FeesHub() {
                 >
                   Generate challans
                 </button>
+                )}
               </div>
               <div className="overflow-hidden rounded-2xl border border-gray-200 bg-white shadow-sm">
                 <table className="min-w-full text-sm">
@@ -752,6 +781,7 @@ export default function FeesHub() {
                       Mark late
                     </label>
                   </div>
+                  {canVerifyPay && (
                   <button
                     type="button"
                     className="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white"
@@ -774,6 +804,7 @@ export default function FeesHub() {
                   >
                     Verify payment
                   </button>
+                  )}
                 </div>
               )}
             </div>
@@ -846,6 +877,7 @@ export default function FeesHub() {
                   onChange={(e) => setConcessionStudentIds(e.target.value)}
                   placeholder="Student IDs (1,2,3)"
                 />
+                {canConcessions && (
                 <button
                   type="button"
                   className="rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white"
@@ -880,6 +912,7 @@ export default function FeesHub() {
                 >
                   Add
                 </button>
+                )}
               </div>
               <ul className="space-y-2 text-sm">
                 {concessions.map((c) => (
@@ -891,6 +924,7 @@ export default function FeesHub() {
                       {c.title} · {c.concessionType === 1 ? `${c.value}%` : money(c.value)} ·
                       students {c.studentIdsCsv}
                     </span>
+                    {canConcessions && (
                     <button
                       type="button"
                       className="text-rose-600"
@@ -902,6 +936,7 @@ export default function FeesHub() {
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
+                    )}
                   </li>
                 ))}
               </ul>

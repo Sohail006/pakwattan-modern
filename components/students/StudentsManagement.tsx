@@ -5,6 +5,8 @@ import { Plus, Users, CheckCircle } from 'lucide-react'
 import { Student } from '@/lib/api/students'
 import StudentsTable from './StudentsTable'
 import StudentForm from './StudentForm'
+import { canPerform } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 
 export default function StudentsManagement() {
   const [success, setSuccess] = useState<string | null>(null)
@@ -71,6 +73,7 @@ export default function StudentsManagement() {
             <Users className="w-8 h-8 text-primary-600" />
             <h1 className="text-3xl font-bold text-gray-900">Students Management</h1>
           </div>
+          {canPerform(PERMISSIONS.STUDENTS_CREATE) && (
           <button
             onClick={handleCreate}
             className="flex items-center space-x-2 bg-gradient-to-r from-primary-600 to-accent-600 text-white px-6 py-3 rounded-lg hover:from-primary-700 hover:to-accent-700 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 shadow-md hover:shadow-lg"
@@ -79,6 +82,7 @@ export default function StudentsManagement() {
             <Plus className="w-5 h-5" />
             <span>Add Student</span>
           </button>
+          )}
         </div>
       </div>
 

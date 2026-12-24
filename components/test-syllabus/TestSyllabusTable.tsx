@@ -5,6 +5,8 @@ import { Edit, Trash2, Loader2, Search, X, Filter, FileText, Eye } from 'lucide-
 import { TestSyllabus, getTestSyllabi, deleteTestSyllabus, TestSyllabusQueryParams } from '@/lib/api/testSyllabus'
 import { formatDate, debounce } from '@/lib/utils'
 import ConfirmationDialog from '@/components/ui/ConfirmationDialog'
+import { canPerform } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 
 interface TestSyllabusTableProps {
   onEdit: (syllabus: TestSyllabus) => void
@@ -12,6 +14,8 @@ interface TestSyllabusTableProps {
 }
 
 export default function TestSyllabusTable({ onEdit, onRefresh }: TestSyllabusTableProps) {
+  const canUpdate = canPerform(PERMISSIONS.TEST_SYLLABUS_UPDATE)
+  const canDelete = canPerform(PERMISSIONS.TEST_SYLLABUS_DELETE)
   const [allSyllabi, setAllSyllabi] = useState<TestSyllabus[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -237,6 +241,7 @@ export default function TestSyllabusTable({ onEdit, onRefresh }: TestSyllabusTab
                               <Eye className="w-4 h-4" />
                             </a>
                           )}
+                          {canUpdate && (
                           <button
                             type="button"
                             onClick={() => onEdit(syllabus)}
@@ -246,6 +251,8 @@ export default function TestSyllabusTable({ onEdit, onRefresh }: TestSyllabusTab
                           >
                             <Edit className="w-4 h-4" />
                           </button>
+                          )}
+                          {canDelete && (
                           <button
                             type="button"
                             onClick={() => setDeleteConfirm({
@@ -259,6 +266,7 @@ export default function TestSyllabusTable({ onEdit, onRefresh }: TestSyllabusTab
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -315,6 +323,7 @@ export default function TestSyllabusTable({ onEdit, onRefresh }: TestSyllabusTab
                         No PDF
                       </span>
                     )}
+                    {canUpdate && (
                     <button
                       type="button"
                       onClick={() => onEdit(syllabus)}
@@ -323,6 +332,8 @@ export default function TestSyllabusTable({ onEdit, onRefresh }: TestSyllabusTab
                       <Edit className="w-4 h-4" />
                       Edit
                     </button>
+                    )}
+                    {canDelete && (
                     <button
                       type="button"
                       onClick={() => setDeleteConfirm({
@@ -335,6 +346,7 @@ export default function TestSyllabusTable({ onEdit, onRefresh }: TestSyllabusTab
                       <Trash2 className="w-4 h-4" />
                       Delete
                     </button>
+                    )}
                   </div>
                 </div>
               ))}

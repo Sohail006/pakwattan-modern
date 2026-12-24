@@ -115,6 +115,7 @@ export default function TestSyllabusPage() {
             Manage entry test and scholarship test model papers for all grades
           </p>
         </div>
+        {canPerform(PERMISSIONS.TEST_SYLLABUS_CREATE) && (
         <button
           onClick={handleAddNew}
           className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors font-semibold"
@@ -122,6 +123,7 @@ export default function TestSyllabusPage() {
           <Plus className="w-5 h-5" />
           Add New Model Paper
         </button>
+        )}
       </div>
 
       {/* Success Message */}

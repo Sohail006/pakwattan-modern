@@ -8,6 +8,8 @@ import { ContactPerson } from '@/lib/api/contactPersons'
 import { ITSupport } from '@/lib/api/itSupport'
 import UnifiedContactsTable from './UnifiedContactsTable'
 import CoordinatorForm from './CoordinatorForm'
+import { canPerform } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 
 interface CoordinatorsSectionProps {
 	coordinators: Coordinator[]
@@ -56,6 +58,7 @@ export default function CoordinatorsSection({
 			{/* Header with Add Button */}
 			<div className="flex items-center justify-between">
 				<h3 className="text-lg font-semibold text-gray-900">Coordinators</h3>
+				{canPerform(PERMISSIONS.CONTACTS_RESPOND) && (
 				<button
 					onClick={handleAdd}
 					className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
@@ -63,6 +66,7 @@ export default function CoordinatorsSection({
 					<Plus className="w-4 h-4" />
 					Add Coordinator
 				</button>
+				)}
 			</div>
 
 			{coordinators.length === 0 ? (
@@ -70,12 +74,14 @@ export default function CoordinatorsSection({
 					<UserCheck className="w-12 h-12 text-gray-400 mx-auto mb-4" />
 					<p className="text-gray-600 mb-2">No coordinators available</p>
 					<p className="text-sm text-gray-500 mb-4">Add coordinator information to get started</p>
+					{canPerform(PERMISSIONS.CONTACTS_RESPOND) && (
 					<button
 						onClick={handleAdd}
 						className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
 					>
 						Add Coordinator
 					</button>
+					)}
 				</div>
 			) : (
 				<UnifiedContactsTable

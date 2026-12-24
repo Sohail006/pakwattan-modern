@@ -28,6 +28,8 @@ import {
 } from '@/lib/attendance/reportExport'
 import { formatDate, formatTime, statusClass, statusLabel } from './statusStyles'
 import { karachiToday, shiftKarachiDate } from '@/lib/attendance/pakistanDate'
+import { canPerform } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 
 type ReportView = 'overview' | 'late' | 'early' | 'other' | 'leaderboard' | 'details'
 
@@ -163,6 +165,8 @@ function RecordRow({
 }
 
 export default function AttendanceReports({ embedded = false }: AttendanceReportsProps) {
+  const canDelete = canPerform(PERMISSIONS.ATTENDANCE_DELETE)
+  const canExport = canPerform(PERMISSIONS.ATTENDANCE_REPORTS_EXPORT)
   const today = karachiToday()
   const [from, setFrom] = useState(() => shiftKarachiDate(today, -6))
   const [to, setTo] = useState(today)
@@ -451,6 +455,7 @@ export default function AttendanceReports({ embedded = false }: AttendanceReport
             {p.label}
           </button>
         ))}
+        {canExport && (
         <div className="ml-auto flex flex-wrap gap-2">
           <button
             type="button"
@@ -477,6 +482,7 @@ export default function AttendanceReports({ embedded = false }: AttendanceReport
             Export records
           </button>
         </div>
+        )}
       </div>
 
       <div className="grid gap-3 rounded-2xl border border-gray-200 bg-white p-4 shadow-sm md:grid-cols-2 lg:grid-cols-5">
@@ -772,7 +778,7 @@ export default function AttendanceReports({ embedded = false }: AttendanceReport
                     key={r.id}
                     record={r}
                     onFilterStaff={filterToStaff}
-                    onDelete={removeRecord}
+                    onDelete={canDelete ? removeRecord : undefined}
                     deleting={deletingId === r.id}
                   />
                 ))
@@ -797,7 +803,7 @@ export default function AttendanceReports({ embedded = false }: AttendanceReport
                       key={r.id}
                       record={r}
                       onFilterStaff={filterToStaff}
-                      onDelete={removeRecord}
+                      onDelete={canDelete ? removeRecord : undefined}
                       deleting={deletingId === r.id}
                     />
                   ))
@@ -820,7 +826,7 @@ export default function AttendanceReports({ embedded = false }: AttendanceReport
                       key={r.id}
                       record={r}
                       onFilterStaff={filterToStaff}
-                      onDelete={removeRecord}
+                      onDelete={canDelete ? removeRecord : undefined}
                       deleting={deletingId === r.id}
                     />
                   ))
@@ -845,7 +851,7 @@ export default function AttendanceReports({ embedded = false }: AttendanceReport
                     key={r.id}
                     record={r}
                     onFilterStaff={filterToStaff}
-                    onDelete={removeRecord}
+                    onDelete={canDelete ? removeRecord : undefined}
                     deleting={deletingId === r.id}
                   />
                 ))
@@ -935,7 +941,7 @@ export default function AttendanceReports({ embedded = false }: AttendanceReport
                     key={r.id}
                     record={r}
                     onFilterStaff={filterToStaff}
-                    onDelete={removeRecord}
+                    onDelete={canDelete ? removeRecord : undefined}
                     deleting={deletingId === r.id}
                   />
                 ))

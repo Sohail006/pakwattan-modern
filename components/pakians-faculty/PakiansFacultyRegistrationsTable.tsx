@@ -38,6 +38,8 @@ import { debounce, formatDate } from '@/lib/utils'
 import ConfirmationDialog from '@/components/ui/ConfirmationDialog'
 import SkeletonLoader from '@/components/ui/SkeletonLoader'
 import { toastService } from '@/lib/utils/toast'
+import { canPerform } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 
 const ITEMS_PER_PAGE = 20
 
@@ -89,6 +91,12 @@ function verificationLabel(status: string): string {
 }
 
 export default function PakiansFacultyRegistrationsTable() {
+  const canVerify = canPerform(PERMISSIONS.FACULTY_VERIFY)
+  const canReject = canPerform(PERMISSIONS.FACULTY_REJECT)
+  const canActivate = canPerform(PERMISSIONS.FACULTY_ACTIVATE)
+  const canCampusAccess = canPerform(PERMISSIONS.FACULTY_CAMPUS_ACCESS)
+  const canDelete = canPerform(PERMISSIONS.FACULTY_DELETE)
+  const canExport = canPerform(PERMISSIONS.FACULTY_EXPORT)
   const [rows, setRows] = useState<PakiansFacultyRegistrationResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -368,6 +376,7 @@ export default function PakiansFacultyRegistrationsTable() {
                 <RefreshCw className="h-4 w-4" />
                 Refresh
               </button>
+              {canExport && (
               <button
                 type="button"
                 onClick={handleExportExcel}
@@ -377,6 +386,7 @@ export default function PakiansFacultyRegistrationsTable() {
                 {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
                 Export Excel
               </button>
+              )}
             </div>
           </div>
 
@@ -522,6 +532,7 @@ export default function PakiansFacultyRegistrationsTable() {
                           >
                             <Eye className="h-4 w-4" />
                           </button>
+                          {(canVerify || canReject) && (
                           <button
                             type="button"
                             onClick={() => {
@@ -533,6 +544,8 @@ export default function PakiansFacultyRegistrationsTable() {
                           >
                             <ShieldCheck className="h-4 w-4" />
                           </button>
+                          )}
+                          {canActivate && (
                           <button
                             type="button"
                             onClick={() => handleToggleActive(row)}
@@ -548,6 +561,8 @@ export default function PakiansFacultyRegistrationsTable() {
                               <ToggleLeft className="h-4 w-4" />
                             )}
                           </button>
+                          )}
+                          {canCampusAccess && (
                           <button
                             type="button"
                             onClick={() => handleToggleOtherCampusCheckIn(row)}
@@ -571,6 +586,8 @@ export default function PakiansFacultyRegistrationsTable() {
                               <MapPinOff className="h-4 w-4" />
                             )}
                           </button>
+                          )}
+                          {canDelete && (
                           <button
                             type="button"
                             onClick={() => setConfirmDelete(row)}
@@ -579,6 +596,7 @@ export default function PakiansFacultyRegistrationsTable() {
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
+                          )}
                         </div>
                       </td>
                     </tr>
@@ -649,6 +667,7 @@ export default function PakiansFacultyRegistrationsTable() {
                   >
                     Details
                   </button>
+                  {(canVerify || canReject) && (
                   <button
                     type="button"
                     onClick={() => {
@@ -659,6 +678,8 @@ export default function PakiansFacultyRegistrationsTable() {
                   >
                     Verify
                   </button>
+                  )}
+                  {canActivate && (
                   <button
                     type="button"
                     onClick={() => handleToggleActive(row)}
@@ -667,6 +688,8 @@ export default function PakiansFacultyRegistrationsTable() {
                   >
                     {row.isActive ? 'Deactivate' : 'Activate'}
                   </button>
+                  )}
+                  {canCampusAccess && (
                   <button
                     type="button"
                     onClick={() => handleToggleOtherCampusCheckIn(row)}
@@ -683,6 +706,8 @@ export default function PakiansFacultyRegistrationsTable() {
                         ? 'Any campus: ON'
                         : 'Any campus: OFF'}
                   </button>
+                  )}
+                  {canDelete && (
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(row)}
@@ -690,6 +715,7 @@ export default function PakiansFacultyRegistrationsTable() {
                   >
                     Delete
                   </button>
+                  )}
                 </div>
               </div>
             ))
@@ -812,6 +838,7 @@ export default function PakiansFacultyRegistrationsTable() {
               placeholder="Internal notes for this decision..."
             />
             <div className="flex flex-col sm:flex-row gap-2">
+              {canVerify && (
               <button
                 type="button"
                 disabled={verifying}
@@ -821,6 +848,8 @@ export default function PakiansFacultyRegistrationsTable() {
                 {verifying ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
                 School Faculty
               </button>
+              )}
+              {canReject && (
               <button
                 type="button"
                 disabled={verifying}
@@ -830,6 +859,7 @@ export default function PakiansFacultyRegistrationsTable() {
                 {verifying ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldX className="h-4 w-4" />}
                 Not School Faculty
               </button>
+              )}
             </div>
           </div>
         </div>

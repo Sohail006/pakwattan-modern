@@ -29,10 +29,20 @@ export default function AttendanceSettingsHubPage() {
     )
   }
 
-  const canStaff = canViewAllStaffAttendance(getUserRoles())
+  const canStaff =
+    canViewAllStaffAttendance(getUserRoles()) &&
+    (canPerform(PERMISSIONS.ATTENDANCE_MANAGE) ||
+      canPerform(PERMISSIONS.ATTENDANCE_SETTINGS) ||
+      canPerform(PERMISSIONS.ATTENDANCE_CAMPUS_CREATE) ||
+      canPerform(PERMISSIONS.ATTENDANCE_GROUP_MANAGE) ||
+      canPerform(PERMISSIONS.ATTENDANCE_STAFF_ASSIGN) ||
+      canPerform(PERMISSIONS.ATTENDANCE_CALENDAR_MANAGE))
   const canStudent =
-    canPerform(PERMISSIONS.STUDENT_ATTENDANCE_MANAGE, ['Admin', 'Staff', 'ManagerialStaff']) ||
-    canPerform(PERMISSIONS.SETTINGS_MANAGE, ['Admin', 'Staff'])
+    canPerform(PERMISSIONS.STUDENT_ATTENDANCE_MANAGE) ||
+    canPerform(PERMISSIONS.STUDENT_ATTENDANCE_SETTINGS) ||
+    canPerform(PERMISSIONS.STUDENT_ATTENDANCE_CALENDAR) ||
+    canPerform(PERMISSIONS.STUDENT_ATTENDANCE_ASSIGN) ||
+    canPerform(PERMISSIONS.SETTINGS_UPDATE)
 
   return (
     <div className="space-y-6">

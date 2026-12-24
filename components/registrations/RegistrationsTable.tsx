@@ -14,6 +14,8 @@ import { getPaymentStatusDisplay, getReceiptStatusDisplay } from '@/lib/utils/pa
 import ConfirmationDialog from '@/components/ui/ConfirmationDialog'
 import { toastService } from '@/lib/utils/toast'
 import SkeletonLoader from '@/components/ui/SkeletonLoader'
+import { canPerform } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 
 type SortField = 'name' | 'rollNumber' | 'gradeId' | 'registrationDate' | 'fatherName' | 'scholarship' | 'paymentStatus' | 'receipt' | null
 type SortOrder = 'asc' | 'desc'
@@ -24,6 +26,10 @@ function hasInterviewRemarks(reg: RegistrationResponse): boolean {
 }
 
 export default function RegistrationsTable() {
+  const canUpdate = canPerform(PERMISSIONS.REGISTRATIONS_UPDATE)
+  const canApprove = canPerform(PERMISSIONS.REGISTRATIONS_APPROVE)
+  const canReject = canPerform(PERMISSIONS.REGISTRATIONS_REJECT)
+  const canDelete = canPerform(PERMISSIONS.REGISTRATIONS_DELETE)
   const [registrations, setRegistrations] = useState<RegistrationResponse[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
@@ -856,6 +862,7 @@ export default function RegistrationsTable() {
         <h2 className="text-lg sm:text-xl font-semibold text-gray-900 break-words">
           Registered Students ({filteredRegistrations.length})
         </h2>
+        {canPerform(PERMISSIONS.REGISTRATIONS_VIEW) && (
         <button
           onClick={handleExportExcel}
           disabled={exporting || filteredRegistrations.length === 0}
@@ -875,6 +882,7 @@ export default function RegistrationsTable() {
             </>
           )}
         </button>
+        )}
       </div>
 
       {/* Table (desktop) + cards (mobile) */}
@@ -1092,6 +1100,7 @@ export default function RegistrationsTable() {
                         >
                           <FileText className="w-4 h-4 sm:w-5 sm:h-5" />
                         </button>
+                        {canUpdate && (
                         <button
                           onClick={() => openInterviewModal(reg)}
                           className="text-amber-600 hover:text-amber-700 active:text-amber-800 p-2 rounded-xl hover:bg-amber-50 active:bg-amber-100 transition-all duration-200 touch-target min-h-[44px] min-w-[44px] flex items-center justify-center hover:scale-110 active:scale-95 shadow-sm hover:shadow-md"
@@ -1100,6 +1109,8 @@ export default function RegistrationsTable() {
                         >
                           <MessageSquare className="w-4 h-4 sm:w-5 sm:h-5" />
                         </button>
+                        )}
+                        {canDelete && (
                         <button
                           onClick={() => handleDelete(reg.id)}
                           disabled={deletingId === reg.id}
@@ -1113,6 +1124,7 @@ export default function RegistrationsTable() {
                             <Trash2 className="w-4 h-4 sm:w-5 sm:h-5" />
                           )}
                         </button>
+                        )}
                       </div>
                     </td>
                   </tr>
@@ -1198,6 +1210,7 @@ export default function RegistrationsTable() {
                     <FileText className="w-4 h-4" />
                     Slip
                   </button>
+                  {canUpdate && (
                   <button
                     type="button"
                     onClick={() => openInterviewModal(reg)}
@@ -1206,6 +1219,8 @@ export default function RegistrationsTable() {
                     <MessageSquare className="w-4 h-4" />
                     Interview
                   </button>
+                  )}
+                  {canDelete && (
                   <button
                     type="button"
                     onClick={() => handleDelete(reg.id)}
@@ -1219,6 +1234,7 @@ export default function RegistrationsTable() {
                     )}
                     Delete
                   </button>
+                  )}
                 </div>
               </div>
             ))
@@ -1511,6 +1527,7 @@ export default function RegistrationsTable() {
               >
                 Cancel
               </button>
+              {canUpdate && (
               <button
                 onClick={handleSaveInterviewAssessment}
                 disabled={savingInterview}
@@ -1519,6 +1536,7 @@ export default function RegistrationsTable() {
                 {savingInterview && <Loader2 className="w-4 h-4 animate-spin" />}
                 Save
               </button>
+              )}
             </div>
           </div>
         </div>
@@ -1605,7 +1623,7 @@ export default function RegistrationsTable() {
               {/* Actions */}
               {viewingReceipt.transactionReceiptUrl && (
                 <div className="flex items-center gap-3 flex-wrap">
-                  {viewingReceipt.receiptVerificationStatus !== 'Verified' && (
+                  {canApprove && viewingReceipt.receiptVerificationStatus !== 'Verified' && (
                     <button
                       onClick={() => openVerificationDialog('verify')}
                       disabled={verifyingReceipt}
@@ -1615,7 +1633,7 @@ export default function RegistrationsTable() {
                       Mark as Verified
                     </button>
                   )}
-                  {viewingReceipt.receiptVerificationStatus !== 'Rejected' && (
+                  {canReject && viewingReceipt.receiptVerificationStatus !== 'Rejected' && (
                     <button
                       onClick={() => openVerificationDialog('reject')}
                       disabled={verifyingReceipt}

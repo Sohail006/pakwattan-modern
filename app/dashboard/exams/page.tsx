@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import ExamsHub from '@/components/exams/ExamsHub'
-import { getCurrentUser, canPerform } from '@/lib/api/auth'
+import { getCurrentUser, canPerformAny } from '@/lib/api/auth'
 import { PERMISSIONS } from '@/lib/types/permissions'
 
 export default function ExamsPage() {
@@ -17,10 +17,15 @@ export default function ExamsPage() {
       router.replace('/login')
       return
     }
-    const ok =
-      canPerform(PERMISSIONS.EXAMS_VIEW, ['Admin', 'Staff', 'ManagerialStaff', 'Teacher']) ||
-      canPerform(PERMISSIONS.EXAMS_MARKS, ['Admin', 'Staff', 'ManagerialStaff', 'Teacher']) ||
-      canPerform(PERMISSIONS.EXAMS_MANAGE, ['Admin', 'Staff', 'ManagerialStaff'])
+    const ok = canPerformAny(
+      PERMISSIONS.EXAMS_VIEW,
+      PERMISSIONS.EXAMS_MARKS,
+      PERMISSIONS.EXAMS_MANAGE,
+      PERMISSIONS.EXAMS_SESSION_CREATE,
+      PERMISSIONS.EXAMS_PAPER_CREATE,
+      PERMISSIONS.EXAMS_DATESHEET_PUBLISH,
+      PERMISSIONS.EXAMS_RESULTS_PUBLISH
+    )
     setAllowed(ok)
     setReady(true)
   }, [router])

@@ -7,8 +7,12 @@ import { formatDate } from '@/lib/utils'
 import ConfirmationDialog from '@/components/ui/ConfirmationDialog'
 import JobApplicationModal from './JobApplicationModal'
 import JobsExcelImport from './JobsExcelImport'
+import { canPerform } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 
 export default function JobsTable() {
+	const canImport = canPerform(PERMISSIONS.JOBS_IMPORT)
+	const canDelete = canPerform(PERMISSIONS.JOBS_DELETE)
 	const [jobs, setJobs] = useState<JobOpportunity[]>([])
 	const [filteredJobs, setFilteredJobs] = useState<JobOpportunity[]>([])
 	const [loading, setLoading] = useState(true)
@@ -171,6 +175,7 @@ export default function JobsTable() {
 					)}
 				</div>
 				<div className="flex flex-wrap gap-2">
+					{canImport && (
 					<button
 						type="button"
 						onClick={() => setIsImportModalOpen(true)}
@@ -179,6 +184,7 @@ export default function JobsTable() {
 						<Upload className="w-4 h-4" />
 						<span className="sm:inline">Import Excel</span>
 					</button>
+					)}
 					<button
 						type="button"
 						onClick={handleExport}
@@ -284,6 +290,7 @@ export default function JobsTable() {
 												>
 													<Eye className="w-4 h-4" />
 												</button>
+												{canDelete && (
 												<button
 													type="button"
 													onClick={() => handleDelete(job.id)}
@@ -294,6 +301,7 @@ export default function JobsTable() {
 												>
 													{deletingId === job.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
 												</button>
+												)}
 											</div>
 										</td>
 									</tr>
@@ -357,6 +365,7 @@ export default function JobsTable() {
 									<Eye className="w-4 h-4" />
 									View
 								</button>
+								{canDelete && (
 								<button
 									type="button"
 									onClick={() => handleDelete(job.id)}
@@ -370,6 +379,7 @@ export default function JobsTable() {
 									)}
 									Delete
 								</button>
+								)}
 							</div>
 						</div>
 					))

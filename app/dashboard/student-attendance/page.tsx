@@ -23,8 +23,11 @@ export default function StudentAttendancePage() {
       return
     }
     setCanSettings(
-      canPerform(PERMISSIONS.STUDENT_ATTENDANCE_MANAGE, ['Admin', 'Staff', 'ManagerialStaff']) ||
-        canPerform(PERMISSIONS.SETTINGS_MANAGE, ['Admin', 'Staff'])
+      canPerform(PERMISSIONS.STUDENT_ATTENDANCE_MANAGE) ||
+        canPerform(PERMISSIONS.STUDENT_ATTENDANCE_SETTINGS) ||
+        canPerform(PERMISSIONS.STUDENT_ATTENDANCE_CALENDAR) ||
+        canPerform(PERMISSIONS.STUDENT_ATTENDANCE_ASSIGN) ||
+        canPerform(PERMISSIONS.SETTINGS_UPDATE)
     )
     setReady(true)
   }, [router])

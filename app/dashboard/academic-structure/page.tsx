@@ -3,9 +3,8 @@
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Loader2 } from 'lucide-react'
-import { getCurrentUser, canPerform, getUserRoles } from '@/lib/api/auth'
+import { getCurrentUser, canPerformAny } from '@/lib/api/auth'
 import { PERMISSIONS } from '@/lib/types/permissions'
-import { userHasAnyNormalizedRole } from '@/lib/roles'
 import AcademicStructureHub from '@/components/academic-structure/AcademicStructureHub'
 
 export default function AcademicStructurePage() {
@@ -18,12 +17,21 @@ export default function AcademicStructurePage() {
       router.replace('/login')
       return
     }
-    const roles = getUserRoles()
-    const ok =
-      canPerform(PERMISSIONS.COURSES_MANAGE, ['Admin', 'Staff']) ||
-      canPerform(PERMISSIONS.SECTIONS_MANAGE, ['Admin', 'Staff']) ||
-      canPerform(PERMISSIONS.CAMPUSES_MANAGE, ['Admin', 'Staff']) ||
-      userHasAnyNormalizedRole(roles, 'admin', 'staff', 'managerialstaff')
+    const ok = canPerformAny(
+      PERMISSIONS.COURSES_VIEW,
+      PERMISSIONS.COURSES_MANAGE,
+      PERMISSIONS.COURSES_CREATE,
+      PERMISSIONS.COURSES_UPDATE,
+      PERMISSIONS.COURSES_DELETE,
+      PERMISSIONS.SECTIONS_VIEW,
+      PERMISSIONS.SECTIONS_MANAGE,
+      PERMISSIONS.SECTIONS_CREATE,
+      PERMISSIONS.CAMPUSES_VIEW,
+      PERMISSIONS.CAMPUSES_MANAGE,
+      PERMISSIONS.CAMPUSES_CREATE,
+      PERMISSIONS.GRADES_CREATE,
+      PERMISSIONS.SESSIONS_CREATE
+    )
     if (!ok) {
       setDenied(true)
       setReady(true)

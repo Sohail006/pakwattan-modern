@@ -1,6 +1,7 @@
 // Authentication API endpoints and utilities
 import { api, ApiError } from './client';
 import { normalizeRoleName, userHasMenuRole } from '@/lib/roles';
+import { permissionGranted } from '@/lib/permissions/bundles';
 
 export interface LoginRequest {
   /** Username or email (API field name remains `email` for compatibility) */
@@ -373,11 +374,11 @@ export function hasPermission(permission: string): boolean {
   const roles = getUserRoles();
   
   // Admin always has all permissions (system protection)
-  if (roles.includes('Admin')) {
+  if (roles.some((r) => normalizeRoleName(r) === 'admin')) {
     return true;
   }
   
-  return permissions.includes(permission);
+  return permissionGranted(permissions, permission);
 }
 
 /**
@@ -393,7 +394,7 @@ export function hasAnyPermission(...permissions: string[]): boolean {
     return true;
   }
   
-  return permissions.some(p => userPermissions.includes(p));
+  return permissions.some((p) => permissionGranted(userPermissions, p));
 }
 
 /**
@@ -409,15 +410,12 @@ export function hasAllPermissions(...permissions: string[]): boolean {
     return true;
   }
   
-  return permissions.every(p => userPermissions.includes(p));
+  return permissions.every((p) => permissionGranted(userPermissions, p));
 }
 
 /**
- * Check if user can perform an action (combines role and permission checks)
- * This is a convenience function that checks both roles and permissions
- * @param permission - Permission name (optional)
- * @param allowedRoles - Array of role names that are allowed (optional)
- * @returns true if user has permission or is in allowed roles
+ * Check if user can perform an action.
+ * A provided permission is checked directly. Role is only used when no permission is given.
  */
 export function canPerform(permission?: string, allowedRoles?: string[]): boolean {
   const roles = getUserRoles();
@@ -425,15 +423,24 @@ export function canPerform(permission?: string, allowedRoles?: string[]): boolea
   if (roles.some((r) => normalizeRoleName(r) === 'admin')) {
     return true;
   }
+
+  if (permission) {
+    return hasPermission(permission);
+  }
   
   if (allowedRoles && allowedRoles.some((allowed) => userHasMenuRole(roles, allowed))) {
     return true;
   }
   
-  if (permission) {
-    return hasPermission(permission);
-  }
-  
   return false;
+}
+
+/** True when the user has at least one of the listed action permissions. */
+export function canPerformAny(...permissions: string[]): boolean {
+  const roles = getUserRoles();
+  if (roles.some((r) => normalizeRoleName(r) === 'admin')) {
+    return true;
+  }
+  return permissions.some((permission) => hasPermission(permission));
 }
 

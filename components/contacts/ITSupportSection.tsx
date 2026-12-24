@@ -8,6 +8,8 @@ import { ContactPerson } from '@/lib/api/contactPersons'
 import { Campus } from '@/lib/api/campuses'
 import UnifiedContactsTable from './UnifiedContactsTable'
 import ITSupportForm from './ITSupportForm'
+import { canPerform } from '@/lib/api/auth'
+import { PERMISSIONS } from '@/lib/types/permissions'
 
 interface ITSupportSectionProps {
 	itSupport: ITSupport[]
@@ -54,6 +56,7 @@ export default function ITSupportSection({
 			{/* Header with Add Button */}
 			<div className="flex items-center justify-between">
 				<h3 className="text-lg font-semibold text-gray-900">IT Support Team</h3>
+				{canPerform(PERMISSIONS.CONTACTS_RESPOND) && (
 				<button
 					onClick={handleAdd}
 					className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center gap-2"
@@ -61,6 +64,7 @@ export default function ITSupportSection({
 					<Plus className="w-4 h-4" />
 					Add IT Support
 				</button>
+				)}
 			</div>
 
 			{itSupport.length === 0 ? (
@@ -68,12 +72,14 @@ export default function ITSupportSection({
 					<Monitor className="w-12 h-12 text-gray-400 mx-auto mb-4" />
 					<p className="text-gray-600 mb-2">No IT Support information available</p>
 					<p className="text-sm text-gray-500 mb-4">Add IT Support contact information to get started</p>
+					{canPerform(PERMISSIONS.CONTACTS_RESPOND) && (
 					<button
 						onClick={handleAdd}
 						className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
 					>
 						Add IT Support
 					</button>
+					)}
 				</div>
 			) : (
 				<UnifiedContactsTable
