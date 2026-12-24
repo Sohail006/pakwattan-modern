@@ -623,6 +623,104 @@ button:focus-visible {
   white-space: normal;
 }
 
+/* Homepage admission CTA: prominent, readable, and gently attention-getting */
+.admission-open-cta {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background: linear-gradient(135deg, #f6c445 0%, #e99600 48%, #fda406 100%);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, 0.38),
+    0 10px 28px rgba(233, 150, 0, 0.42),
+    0 0 0 0 rgba(253, 196, 69, 0.55);
+  animation: admissionCtaPulse 2.4s ease-in-out infinite;
+  transition: transform 0.25s ease, filter 0.25s ease;
+}
+
+.admission-open-cta::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: linear-gradient(110deg, transparent 18%, rgba(255, 255, 255, 0.48) 46%, transparent 72%);
+  transform: translateX(-130%);
+  animation: admissionCtaShine 3.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.admission-open-cta > * {
+  position: relative;
+  z-index: 1;
+}
+
+.admission-open-cta:hover {
+  transform: translateY(-1px) scale(1.03);
+  filter: brightness(1.04);
+}
+
+.admission-open-cta:active {
+  transform: scale(0.98);
+}
+
+.admission-open-cta__dot {
+  position: relative;
+  display: inline-flex;
+  width: 0.7rem;
+  height: 0.7rem;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  background: #123023;
+  box-shadow: 0 0 0 3px rgba(18, 48, 35, 0.16);
+}
+
+.admission-open-cta__dot::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 9999px;
+  background: rgba(18, 48, 35, 0.35);
+  animation: admissionCtaBlink 1.4s ease-out infinite;
+}
+
+@keyframes admissionCtaPulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.38),
+      0 10px 28px rgba(233, 150, 0, 0.42),
+      0 0 0 0 rgba(253, 196, 69, 0.5);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.5),
+      0 14px 34px rgba(233, 150, 0, 0.58),
+      0 0 0 10px rgba(253, 196, 69, 0);
+  }
+}
+
+@keyframes admissionCtaShine {
+  0%, 58% { transform: translateX(-130%); }
+  100% { transform: translateX(130%); }
+}
+
+@keyframes admissionCtaBlink {
+  0% { transform: scale(0.7); opacity: 0.7; }
+  70% { transform: scale(1.55); opacity: 0; }
+  100% { transform: scale(1.55); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .admission-open-cta,
+  .admission-open-cta::after,
+  .admission-open-cta__dot::before {
+    animation: none !important;
+  }
+
+  .admission-open-cta:hover,
+  .admission-open-cta:active {
+    transform: none;
+  }
+}
+
 /* Accessibility: Prefers reduced motion */
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -642,7 +740,10 @@ button:focus-visible {
   .animate-marquee,
   .animate-shimmer,
   .animate-float,
-  .animate-glow {
+  .animate-glow,
+  .admission-open-cta,
+  .admission-open-cta::after,
+  .admission-open-cta__dot::before {
     animation: none !important;
   }
 }

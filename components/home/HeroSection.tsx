@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { ArrowRight } from 'lucide-react'
 import Container from '@/components/ui/Container'
 import { SCHOOL_INFO } from '@/lib/constants'
 import { PAKIANS_FACULTY_PAGE_TITLE } from '@/lib/pakians-faculty-data'
@@ -74,9 +75,12 @@ const HeroSection = () => {
           <div className="mt-6 sm:mt-8 flex flex-col sm:flex-row sm:flex-wrap gap-3 sm:gap-4">
             <Link
               href="/admission"
-              className="inline-flex min-h-[48px] w-full sm:w-auto items-center justify-center rounded-xl bg-accent-500 px-5 sm:px-8 font-bold text-secondary-900 transition-colors hover:bg-accent-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary-900"
+              className="admission-open-cta group inline-flex min-h-[52px] w-full sm:w-auto items-center justify-center gap-2.5 rounded-2xl px-5 py-3 sm:min-h-[56px] sm:px-7 text-base sm:text-lg font-extrabold tracking-tight text-secondary-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-primary-900"
+              aria-label="Admission open for 2027-28. Apply now"
             >
-              Apply Now for Admission
+              <span className="admission-open-cta__dot" aria-hidden />
+              <span>Admission open for 2027-28</span>
+              <ArrowRight className="h-5 w-5 shrink-0 transition-transform duration-300 group-hover:translate-x-1" aria-hidden />
             </Link>
             <Link
               href="/talent-hunt/season-3"
