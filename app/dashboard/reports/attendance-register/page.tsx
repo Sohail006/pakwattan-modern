@@ -44,9 +44,9 @@ function formatDate(ymd?: string | null) {
 
 function formatFirstLogin(row: AttendanceRegisterRow) {
   if (row.firstLoginStatus === 'never') return 'Never'
-  if (row.firstLoginStatus === 'unknown' || !row.firstLoginAt) return 'Unknown'
+  if (row.firstLoginStatus === 'unknown' || !row.firstLoginAt) return '—'
   const date = new Date(row.firstLoginAt.endsWith('Z') ? row.firstLoginAt : `${row.firstLoginAt}Z`)
-  if (Number.isNaN(date.getTime())) return 'Unknown'
+  if (Number.isNaN(date.getTime())) return '—'
   return date.toLocaleDateString('en-PK', {
     timeZone: 'Asia/Karachi',
     day: '2-digit',
