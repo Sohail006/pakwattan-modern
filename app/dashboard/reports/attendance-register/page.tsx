@@ -12,6 +12,7 @@ import {
   type AttendanceRegisterReport,
   type AttendanceRegisterRow,
 } from '@/lib/api/attendanceRegister'
+import { downloadAttendanceRegisterExcel } from '@/lib/attendance/attendanceRegisterExport'
 import { karachiToday } from '@/lib/attendance/pakistanDate'
 import { toWhatsAppHref } from '@/lib/contact-utils'
 
@@ -84,57 +85,6 @@ function dayClass(mark: string) {
   }
 }
 
-function csvEscape(value: unknown) {
-  const text = value == null ? '' : String(value)
-  if (/[",\n\r]/.test(text)) return `"${text.replace(/"/g, '""')}"`
-  return text
-}
-
-function downloadRegisterCsv(report: AttendanceRegisterReport) {
-  const headers = [
-    'Sr. No',
-    'Name',
-    'Username',
-    'WhatsApp Number',
-    'Registration Date',
-    'First login date',
-    ...report.workingDates,
-    'Present',
-    'Late',
-    'Absent',
-    'Leave',
-    'Attendance %',
-  ]
-  const rows = report.rows.map((row) => [
-    row.serial,
-    row.name,
-    row.username,
-    row.whatsAppNumber,
-    row.registrationDate,
-    formatFirstLogin(row),
-    ...report.workingDates.map((date) => {
-      const day = row.days.find((item) => item.date === date)
-      if (!day) return ''
-      return day.checkInLabel && (day.mark === 'P' || day.mark === 'L')
-        ? `${day.mark} ${day.checkInLabel}`
-        : day.mark
-    }),
-    row.present,
-    row.late,
-    row.absent,
-    row.leave,
-    row.attendancePercent ?? '',
-  ])
-  const lines = [headers, ...rows].map((line) => line.map(csvEscape).join(','))
-  const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' })
-  const url = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = url
-  link.download = `staff-attendance-register-${report.from}_to_${report.to}.csv`
-  link.click()
-  URL.revokeObjectURL(url)
-}
-
 export default function AttendanceRegisterPage() {
   const router = useRouter()
   const today = karachiToday()
@@ -145,6 +95,7 @@ export default function AttendanceRegisterPage() {
   const [campusId, setCampusId] = useState('')
   const [report, setReport] = useState<AttendanceRegisterReport | null>(null)
   const [loading, setLoading] = useState(false)
+  const [exporting, setExporting] = useState(false)
   const [error, setError] = useState('')
 
   useEffect(() => {
@@ -217,12 +168,21 @@ export default function AttendanceRegisterPage() {
       >
         <button
           type="button"
-          disabled={!report?.rows.length}
-          onClick={() => report && downloadRegisterCsv(report)}
+          disabled={!report?.rows.length || exporting}
+          onClick={() => {
+            if (!report) return
+            setExporting(true)
+            setError('')
+            void downloadAttendanceRegisterExcel(report)
+              .catch((err) => {
+                setError(err instanceof Error ? err.message : 'Could not export the attendance register.')
+              })
+              .finally(() => setExporting(false))
+          }}
           className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-primary-700 px-3.5 py-2 text-sm font-semibold text-white disabled:opacity-60"
         >
-          <Download className="h-4 w-4" />
-          Export CSV
+          {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+          {exporting ? 'Exporting' : 'Export Excel'}
         </button>
       </DashboardHero>
 
