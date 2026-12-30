@@ -28,6 +28,7 @@ export function exportAttendanceRecordsCsv(
   downloadCsv(
     `attendance-records-${range.from}_to_${range.to}.csv`,
     [
+      'Sr. No',
       'Date',
       'Staff',
       'Campus',
@@ -47,7 +48,8 @@ export function exportAttendanceRecordsCsv(
       'DeviceInfo',
       'AdminNote',
     ],
-    records.map((r) => [
+    records.map((r, index) => [
+      index + 1,
       r.date,
       r.userName,
       r.campusName || r.campusId,
@@ -77,6 +79,7 @@ export function exportAttendanceScorecardCsv(
   downloadCsv(
     `attendance-scorecard-${range.from}_to_${range.to}.csv`,
     [
+      'Sr. No',
       'Staff',
       'Present',
       'Late',
@@ -99,7 +102,8 @@ export function exportAttendanceScorecardCsv(
       'AvgLateWhenLate',
       'OnTimeRate',
     ],
-    (report.byUser || []).map((u) => [
+    (report.byUser || []).map((u, index) => [
+      index + 1,
       u.userName,
       u.present,
       u.late,

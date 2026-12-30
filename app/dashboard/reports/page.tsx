@@ -3,7 +3,7 @@
 import { Suspense, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { AlertCircle, BarChart3, ClipboardCheck, KeyRound, Loader2, UserX } from 'lucide-react'
+import { AlertCircle, BarChart3, ClipboardCheck, KeyRound, Loader2, Table2, UserX } from 'lucide-react'
 import { isAuthenticated, canPerform, getUserRoles } from '@/lib/api/auth'
 import { PERMISSIONS } from '@/lib/types/permissions'
 import { canViewAllStaffAttendance, userHasAnyNormalizedRole } from '@/lib/roles'
@@ -16,6 +16,7 @@ function ReportsPageInner() {
   const [authError, setAuthError] = useState<string | null>(null)
   const [canAttendance, setCanAttendance] = useState(false)
   const [canNoAttendance, setCanNoAttendance] = useState(false)
+  const [canRegister, setCanRegister] = useState(false)
 
   useEffect(() => {
     if (!isAuthenticated()) {
@@ -38,6 +39,7 @@ function ReportsPageInner() {
 
     setCanAttendance(attendanceOk)
     setCanNoAttendance(canPerform(PERMISSIONS.REPORTS_NO_ATTENDANCE))
+    setCanRegister(canPerform(PERMISSIONS.REPORTS_ATTENDANCE_REGISTER))
     setCheckingAuth(false)
   }, [router])
 
@@ -105,6 +107,18 @@ function ReportsPageInner() {
             </p>
           </Link>
         ) : null}
+        {canRegister ? (
+          <Link
+            href="/dashboard/reports/attendance-register"
+            className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm hover:border-primary-300"
+          >
+            <Table2 className="mb-2 h-5 w-5 text-primary-700" />
+            <h2 className="font-semibold text-gray-900">Staff attendance register</h2>
+            <p className="mt-1 text-sm text-gray-600">
+              Campus and date-range register with working-day columns, WhatsApp, and first login.
+            </p>
+          </Link>
+        ) : null}
         <Link
           href="/dashboard/payments/reports"
           className="rounded-2xl border border-gray-200 bg-white p-4 shadow-sm hover:border-primary-300"
@@ -133,11 +147,11 @@ function ReportsPageInner() {
           </div>
           <AttendanceReports embedded />
         </section>
-      ) : (
+      ) : !canRegister && !canNoAttendance ? (
         <div className="rounded-2xl border border-dashed border-gray-300 bg-white p-8 text-center text-sm text-gray-600">
           No report modules are available for your role yet.
         </div>
-      )}
+      ) : null}
     </div>
   )
 }

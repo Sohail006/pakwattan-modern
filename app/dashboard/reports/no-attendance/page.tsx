@@ -214,6 +214,7 @@ export default function NoAttendanceReportPage() {
             <table className="min-w-full text-left text-sm">
               <thead className="bg-gray-50 text-xs uppercase tracking-wide text-gray-500">
                 <tr>
+                  <th className="px-4 py-3 font-semibold">Sr. No</th>
                   <th className="px-4 py-3 font-semibold">Staff</th>
                   <th className="px-4 py-3 font-semibold">Contact</th>
                   <th className="px-4 py-3 font-semibold">Registered</th>
@@ -223,8 +224,11 @@ export default function NoAttendanceReportPage() {
                 </tr>
               </thead>
               <tbody>
-                {report.items.map((row) => (
+                {report.items.map((row, index) => (
                   <tr key={row.registrationId} className="border-t border-gray-100 align-top">
+                    <td className="px-4 py-3 font-semibold text-gray-500">
+                      {(report.page - 1) * report.pageSize + index + 1}
+                    </td>
                     <td className="px-4 py-3">
                       <p className="font-semibold text-gray-900">{row.name}</p>
                       <p className="text-gray-600">S/O {row.fatherName}</p>

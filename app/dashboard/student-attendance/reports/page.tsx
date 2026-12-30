@@ -154,6 +154,7 @@ export default function StudentAttendanceReportsPage() {
             <table className="min-w-full text-sm">
               <thead className="bg-gray-50 text-left text-xs uppercase text-gray-500">
                 <tr>
+                  <th className="px-3 py-2">Sr. No</th>
                   <th className="px-3 py-2">Class</th>
                   <th className="px-3 py-2">Total</th>
                   <th className="px-3 py-2">P</th>
@@ -167,6 +168,7 @@ export default function StudentAttendanceReportsPage() {
               <tbody className="divide-y">
                 {report.classes.map((c, idx) => (
                   <tr key={idx}>
+                    <td className="px-3 py-2 text-gray-500">{idx + 1}</td>
                     <td className="px-3 py-2">
                       {c.gradeName} / {c.sectionName}
                     </td>

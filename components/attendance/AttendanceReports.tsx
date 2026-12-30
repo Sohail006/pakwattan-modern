@@ -78,17 +78,22 @@ function KpiCard({
 
 function RecordRow({
   record,
+  serial,
   onDelete,
   deleting,
   onFilterStaff,
 }: {
   record: AttendanceRecord
+  serial?: number
   onDelete?: (r: AttendanceRecord) => void
   deleting?: boolean
   onFilterStaff?: (userId: string) => void
 }) {
   return (
     <div className="flex flex-wrap items-start justify-between gap-3 rounded-xl border border-gray-100 bg-white px-3 py-3">
+      {typeof serial === 'number' ? (
+        <span className="mt-0.5 w-8 shrink-0 text-sm font-semibold text-gray-500">{serial}</span>
+      ) : null}
       <div className="min-w-0 flex-1">
         <p className="text-sm font-semibold text-gray-900">
           {onFilterStaff ? (
@@ -715,14 +720,16 @@ export default function AttendanceReports({ embedded = false }: AttendanceReport
                 </label>
               </div>
               <div className="mt-4 space-y-2">
-                {scorecard.map((u) => (
+                {scorecard.map((u, index) => (
                   <button
                     key={u.userId}
                     type="button"
                     onClick={() => filterToStaff(u.userId)}
                     className="flex w-full flex-wrap items-center justify-between gap-2 rounded-xl bg-gray-50 px-3 py-3 text-left transition hover:bg-primary-50"
                   >
-                    <div>
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span className="w-7 shrink-0 text-sm font-semibold text-gray-500">{index + 1}</span>
+                      <div>
                       <p className="font-semibold text-gray-900">{u.userName}</p>
                       <p className="mt-0.5 text-xs text-amber-900">
                         {typeof u.attendancePercent === 'number'
@@ -753,6 +760,7 @@ export default function AttendanceReports({ embedded = false }: AttendanceReport
                       {u.pending}
                       {(u.rejected ?? 0) > 0 ? ` · Rejected ${u.rejected}` : ''}
                     </p>
+                    </div>
                   </button>
                 ))}
                 {!scorecard.length && (
@@ -773,10 +781,11 @@ export default function AttendanceReports({ embedded = false }: AttendanceReport
               {lateRecords.length === 0 ? (
                 <p className="py-8 text-center text-sm text-gray-500">No late arrivals in this range.</p>
               ) : (
-                lateRecords.map((r) => (
+                lateRecords.map((r, index) => (
                   <RecordRow
                     key={r.id}
                     record={r}
+                    serial={index + 1}
                     onFilterStaff={filterToStaff}
                     onDelete={canDelete ? removeRecord : undefined}
                     deleting={deletingId === r.id}
@@ -798,10 +807,11 @@ export default function AttendanceReports({ embedded = false }: AttendanceReport
                     No early check-outs in this range.
                   </p>
                 ) : (
-                  earlyRecords.map((r) => (
+                  earlyRecords.map((r, index) => (
                     <RecordRow
                       key={r.id}
                       record={r}
+                      serial={index + 1}
                       onFilterStaff={filterToStaff}
                       onDelete={canDelete ? removeRecord : undefined}
                       deleting={deletingId === r.id}
@@ -821,10 +831,11 @@ export default function AttendanceReports({ embedded = false }: AttendanceReport
                     No missing check-outs in this range.
                   </p>
                 ) : (
-                  missingCheckoutRecords.map((r) => (
+                  missingCheckoutRecords.map((r, index) => (
                     <RecordRow
                       key={r.id}
                       record={r}
+                      serial={index + 1}
                       onFilterStaff={filterToStaff}
                       onDelete={canDelete ? removeRecord : undefined}
                       deleting={deletingId === r.id}
@@ -846,10 +857,11 @@ export default function AttendanceReports({ embedded = false }: AttendanceReport
                   No other-device activity in this range.
                 </p>
               ) : (
-                otherDeviceRecords.map((r) => (
+                otherDeviceRecords.map((r, index) => (
                   <RecordRow
                     key={r.id}
                     record={r}
+                    serial={index + 1}
                     onFilterStaff={filterToStaff}
                     onDelete={canDelete ? removeRecord : undefined}
                     deleting={deletingId === r.id}
@@ -871,7 +883,7 @@ export default function AttendanceReports({ embedded = false }: AttendanceReport
                 <table className="min-w-full text-left text-sm">
                   <thead className="border-b text-xs uppercase tracking-wide text-gray-500">
                     <tr>
-                      <th className="px-2 py-2">#</th>
+                      <th className="px-2 py-2">Sr. No</th>
                       <th className="px-2 py-2">Staff</th>
                       <th className="px-2 py-2">Attendance %</th>
                       <th className="px-2 py-2">Late days</th>
@@ -936,10 +948,11 @@ export default function AttendanceReports({ embedded = false }: AttendanceReport
                   No detailed records in this range.
                 </p>
               ) : (
-                records.map((r) => (
+                records.map((r, index) => (
                   <RecordRow
                     key={r.id}
                     record={r}
+                    serial={index + 1}
                     onFilterStaff={filterToStaff}
                     onDelete={canDelete ? removeRecord : undefined}
                     deleting={deletingId === r.id}

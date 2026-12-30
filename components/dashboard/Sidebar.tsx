@@ -386,6 +386,14 @@ export default function Sidebar({
             permission: PERMISSIONS.REPORTS_NO_ATTENDANCE,
           },
           {
+            name: 'Attendance register',
+            href: '/dashboard/reports/attendance-register',
+            icon: <ClipboardCheck className="w-5 h-5" />,
+            roles: ['Admin'],
+            matchPrefix: '/dashboard/reports/attendance-register',
+            permission: PERMISSIONS.REPORTS_ATTENDANCE_REGISTER,
+          },
+          {
             name: 'Notifications',
             href: '/dashboard/notifications',
             icon: <Bell className="w-5 h-5" />,
